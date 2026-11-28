@@ -1,0 +1,19 @@
+{
+  "mode": "MOCK API; not real device or DB",
+  "checks": [
+    "countdown",
+    "poll without mint",
+    "used refresh within polling interval",
+    "API error hides",
+    "offline hides and online resumes",
+    "revoked hides",
+    "expiry auto refresh",
+    "desktop1440/phone390 no overflow"
+  ],
+  "screenshots": [
+    "desktop-mocked.png",
+    "phone-mocked.png",
+    "offline-mocked.png"
+  ],
+  "result": "PASS"
+}

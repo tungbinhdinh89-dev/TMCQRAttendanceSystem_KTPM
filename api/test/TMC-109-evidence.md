@@ -2,6 +2,15 @@
 
 Issue: https://github.com/tungbinhdinh89-dev/TMCQRAttendanceSystem_KTPM/issues/124
 
+Chứng cứ đính kèm: [kết quả PostgreSQL](evidence/tmc-109/postgres-results.txt),
+[kết quả browser mock](evidence/tmc-109/browser-results.json),
+[desktop mock](evidence/tmc-109/desktop-mocked.png),
+[mobile mock — QR đã che](evidence/tmc-109/phone-mocked.png).
+
+Revision code đã kiểm chứng: f21cca294afa49e4cce289faf44885e86eb07659.
+API build + 35 tests đạt, client build + 7 tests đạt; PostgreSQL integration 1/1 đạt.
+Commit bổ sung chứng cứ sau revision này không thay đổi runtime code.
+
 ## Thay đổi
 
 HR cấp/thu hồi quyền QR. EMP SELF đã đổi mật khẩu nhận token 60 giây qua POST
