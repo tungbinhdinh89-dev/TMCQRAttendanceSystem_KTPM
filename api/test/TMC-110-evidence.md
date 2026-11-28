@@ -2,6 +2,10 @@
 
 Issue: https://github.com/tungbinhdinh89-dev/TMCQRAttendanceSystem_KTPM/issues/123
 
+Revision đã kiểm chứng: `0aa4ad2b99c7f908b57d25ea71c3310dacf20592`.
+API build đạt; scanner/history/history HTTP 14/14 đạt; PostgreSQL tích hợp 1/1 đạt.
+Commit sau chỉ cập nhật chứng cứ và chuẩn hóa dòng trống cuối file test.
+
 ## Phạm vi và baseline
 
 Nhánh bắt đầu từ `92182ee` (main sau PR #125). Bản sửa truy vấn Scanner đã có từ

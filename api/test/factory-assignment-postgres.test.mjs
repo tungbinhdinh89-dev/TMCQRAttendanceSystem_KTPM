@@ -1,4 +1,4 @@
-﻿import test from "node:test"
+import test from "node:test"
 import assert from "node:assert/strict"
 import { generateKeyPairSync, randomUUID } from "node:crypto"
 import { DataSource } from "typeorm"
@@ -167,5 +167,3 @@ test("factory assignment: real PostgreSQL factory, validity, scope and atomicity
   assert.equal(noAssignment.data.reasonCode, "EMPLOYEE_ASSIGNMENT_REQUIRED"); assert.deepEqual(await counts(grantCode.tokenId), { redemptions: 0, allowed: 0, events: 0 })
   t.diagnostic(JSON.stringify({ scenario: "audit-rollback-expired-first-request-and-missing-policy", auditHttp: auditFailed.status, firstExpired: expired.data.reasonCode, absentGrant: noGrant.data.reasonCode, absentAssignment: noAssignment.data.reasonCode, counts: await counts(grantCode.tokenId) }))
 })
-
-
