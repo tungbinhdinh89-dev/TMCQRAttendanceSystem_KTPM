@@ -96,7 +96,7 @@ macOS/Linux dùng `unset DATABASE_URL TMC_DATABASE_OVERRIDE`. Khởi động l�
 
 ### Tạo khóa ký QR trước khi demo
 
-Đăng nhập có thể hoạt động khi chưa có khóa, nhưng **HR cấp QR sẽ trả 503**. Sau khi tạo `api/.env`, chạy nguyên dòng sau trong PowerShell hoặc Bash để tạo khóa Ed25519 local:
+Đăng nhập và HR cấp quyền QR có thể hoạt động khi chưa có khóa, nhưng **EMP lấy token QR sẽ trả 503**. Sau khi tạo `api/.env`, chạy nguyên dòng sau trong PowerShell hoặc Bash để tạo khóa Ed25519 local:
 
 ```sh
 node -e "const fs=require('node:fs'),c=require('node:crypto');const p='api/.env',s=fs.readFileSync(p,'utf8');if(/^\s*(?:export\s+)?QR_(KEY_ID|PRIVATE_KEY_PEM)\s*=/m.test(s))throw Error('Da co cau hinh QR: giu nguyen khoa hien tai.');const k=c.generateKeyPairSync('ed25519').privateKey.export({type:'pkcs8',format:'pem'});fs.appendFileSync(p,'\nQR_KEY_ID=tmc-local-ed25519-v1\nQR_PRIVATE_KEY_PEM='+JSON.stringify(k)+'\n',{mode:0o600});console.log('Da luu khoa QR vao api/.env; khong in private key.');"
@@ -303,7 +303,11 @@ Permission và scope phải thuộc cùng assignment. HR GLOBAL không mở rộ
 
 HR mở **Nhân viên → Chi tiết** (`/management/employees/:id`). Nếu chưa có tài khoản, bấm **Cấp tài khoản**; nếu đã có thì chỉ có **Xem tài khoản**, không xem lại mật khẩu cũ. Tài khoản được tạo ACTIVE với EMP SELF; mật khẩu tạm chỉ hiện một lần để bàn giao trực tiếp. Nhân viên phải đổi sang mật khẩu 12–128 ký tự khác mật khẩu cũ; đổi thành công thu hồi mọi session và phải đăng nhập lại. Tài khoản seed local đã sẵn sàng để demo, không bắt đổi mật khẩu tạm.
 
-HR cấp QR riêng cho nhân viên. QR tĩnh chứa tham chiếu credential, không chứa tên/mã HRS; payload giữ nguyên khi nhân viên tải lại trang. Cấp lại thay QR cũ. Thu hồi QR có hiệu lực khi máy chủ kiểm tra; cho nhân viên nghỉ còn thu hồi session, credential/token và access grant trong giao dịch. Kích hoạt lại không tự khôi phục quyền/QR cũ.
+HR cấp **quyền sử dụng QR** cho nhân viên; không phải cấp lại mỗi phút. Nhân viên mở trang QR để server cấp mã động **60 giây, dùng thành công một lần**, có đếm ngược và tự lấy mã mới khi hết hạn hoặc đã dùng. Trang đang hiển thị và online kiểm tra trạng thái tối đa mỗi 5 giây; kiểm tra trạng thái không tự cấp thêm token. QR chỉ chứa tham chiếu, không chứa tên/mã HRS. Thu hồi có hiệu lực với mã chưa dùng; cho nhân viên nghỉ còn thu hồi session, credential/token và access grant trong giao dịch. Kích hoạt lại không tự khôi phục quyền/QR cũ.
+
+Scanner tiêu thụ mã cùng giao dịch lưu attempt, sự kiện/revision công và audit: hai trạm dùng cùng mã chỉ một lượt được ghi công. Nếu mất phản hồi, gửi lại đúng station, `eventId` và payload đang giữ trong bộ nhớ để lấy kết quả đã lưu, kể cả mã đã hết hạn; không tạo event mới để thử lại mã đã dùng. Nếu server chưa xử lý và mã đã hết hạn, phải quét QR mới; giờ điện thoại không được dùng để vượt hạn. Không lưu payload QR trong localStorage/IndexedDB. Reload không khôi phục lượt đang chờ trong bộ nhớ; có thể tra nhật ký cổng bằng eventId nếu đã biết ID.
+
+Sau khi nâng cấp từ QR tĩnh, credential ACTIVE hiện có vẫn cấp được token động, không cần HR cấp lại quyền hàng loạt; ảnh QR tĩnh cũ không còn dùng được cho lượt quét mới. Dữ liệu công và kết quả retry đã lưu được giữ nguyên. Thời hạn ngắn giảm thời gian lợi dụng ảnh chụp, nhưng không ngăn tuyệt đối việc chia sẻ mã còn hiệu lực. Đây vẫn là chấm công mô phỏng, không xác nhận người đã qua cổng vật lý.
 
 Backend cần khóa Ed25519 riêng `QR_PRIVATE_KEY_PEM` và `QR_KEY_ID` ổn định. Không đổi khóa tùy tiện, không commit hay đưa khóa ra trình duyệt. Script tạo connection string không tự tạo/thay khóa này. Chưa có luồng gửi email hoặc khôi phục mật khẩu tự động.
 
@@ -320,7 +324,9 @@ Mở `http://localhost:3000/api/docs` hoặc `/api/openapi.json`. Đăng nhập 
 | GET/POST | `/api/employees/:id/account` | HR xem/cấp tài khoản cho nhân viên trong scope |
 | POST | `/api/employees/:id/qr-credential` | HR cấp/cấp lại QR với lý do |
 | POST | `/api/employees/:id/qr-credential/revoke` | HR thu hồi QR |
-| GET | `/api/qr/self/code` | EMP lấy payload QR đã được cấp |
+| POST | `/api/qr/self/token` | EMP nhận token động 60 giây; body `{}`; trả tokenId, expiresAt, serverTime |
+| GET | `/api/qr/self?tokenId=...` | EMP kiểm tra credential và trạng thái token của chính mình; không cấp token |
+| GET | `/api/qr/self/code` | Endpoint tương thích cấp token động; ưu tiên POST token; có kiểm tra origin |
 | POST | `/api/employees/:id/status` | HR đổi ACTIVE/INACTIVE với reason/expectedVersion |
 | GET | `/api/scanner/stations` | Trạm hoạt động trong scope SEC |
 | POST | `/api/scanner/stations/:id/scans` | Nhận `{eventId, token}`, hướng/thời gian từ server |
