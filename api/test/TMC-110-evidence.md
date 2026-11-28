@@ -57,9 +57,27 @@ Không thay quyền role, không chuyển nhân viên/nhà máy, không nối TC
 
 | Việc / AC | Chứng cứ cần đối chiếu | Trạng thái |
 | --- | --- | --- |
-| CV1 / AC1 | Truy vấn legacy trước PR125 và truy vấn hiện tại trên cùng fixture hai nhà máy | Chờ QA tích hợp |
-| CV2–4 / AC2–4 | BD/LA IN/OUT, biên valid_from/valid_to, tương lai/hết hạn, thiếu grant/assignment | Chờ QA tích hợp |
-| CV5 / AC5 | Retry cùng event/payload, lỗi revision/audit rollback và bảo vệ recorder | Chờ QA tích hợp |
-| CV6 / AC6 | Ma trận role/phạm vi trên lịch sử snapshot | Chờ QA tích hợp |
-| CV7–8 / AC7 | SQL chỉ đọc, kết quả DB được chỉ định hoặc CHƯA CHẠY kèm lý do; kế hoạch hiệu chỉnh riêng | Công cụ và hướng dẫn đã có; chưa chạy DB thực |
-| AC8 | Build, lệnh kiểm tra, SHA, PR và kết quả từng AC | Coordinator cập nhật khi bàn giao |
+| CV1 / AC1 | SQL legacy tại f7f301a và SQL đã sửa tại 92182ee trên cùng fixture; test PostgreSQL mới | ĐẠT tái hiện sai trước/đúng sau |
+| CV2–4 / AC2–4 | BD/LA IN/OUT, biên valid_from/valid_to, tương lai/hết hạn, thiếu grant/assignment | ĐẠT HTTP + PostgreSQL thực |
+| CV5 / AC5 | Retry; gây lỗi lưu revision sau event/redemption insert và lỗi audit; recorder từ chối sai employee/factory/time | ĐẠT PostgreSQL, không còn bản ghi dở dang |
+| CV6 / AC6 | HR factory/department/team, SUP team, EMP self, SEC gate, EXE aggregate, ADM không HR; đổi tổ giữ scope công cũ | ĐẠT HTTP/services/SQL thực, AuthService stub |
+| CV7–8 / AC7 | SQL chỉ đọc và báo cáo local 7 revision/3 sai nhà máy; kế hoạch hiệu chỉnh riêng | ĐẠT audit; không sửa lịch sử |
+| AC8 | Build, kiểm tra và chứng cứ theo revision; PR chờ review | Đã có gói chứng cứ; review/approve vẫn chờ chủ repo |
+
+Chứng cứ chi tiết: [kết quả PostgreSQL](evidence/tmc-110/postgres-results.txt).
+Test: `api/test/factory-assignment-postgres.test.mjs`. Chỉ chạy khi đã cấu hình
+`ASSIGNMENT_TEST_DATABASE_URL` đến DB cô lập `tmc_assignment_123_test`, localhost cổng
+55423; test từ chối DB khác và không đọc `.env`/`DATABASE_URL`. Test chạy migrations và
+fixture chỉ tại DB test. Không có biến opt-in thì SKIP, không được tính là PASS.
+
+```powershell
+pnpm.cmd --dir api build
+node --test api/test/scanner.test.mjs api/test/attendance-history.test.mjs api/test/attendance-history-http.test.mjs
+# Sau khi tạo container/DB test riêng và đặt ASSIGNMENT_TEST_DATABASE_URL:
+node --test api/test/factory-assignment-postgres.test.mjs
+```
+
+Không đổi FE hoặc schema. Không có sub-issue. Mô phỏng thời gian dùng Date trong tiến
+trình test; không nhận giờ điện thoại. AuthService được stub để chọn identity cho
+HTTP test, còn controller, nghiệp vụ, SQL, transaction và constraints là thực.
+Chưa kiểm chứng phần cứng/iPhone hoặc hiệu năng; các phần đó không thuộc ticket.
