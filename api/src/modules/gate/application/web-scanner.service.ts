@@ -56,20 +56,23 @@ export class WebScannerService {
         if (prior.sourceKind !== "WEB_DEMO" || prior.requestHash !== requestHash) throw new ConflictException({ code: "SCAN_EVENT_CONFLICT", message: "eventId was already used with different scan data" })
         return this.result(manager, prior, true)
       }
-      const now = new Date()
+      let now = new Date()
       const attempt = attempts.create({ id: randomUUID(), stationId, stationCredentialId: null, factoryId: station.factoryId, eventId, requestHash, sourceKind: "WEB_DEMO", actingUserId: identity.userId, employeeId: null, qrTokenId: null, tokenFingerprint: fingerprint, direction: station.direction, decision: "DENIED", reasonCode: null, receivedAt: now, deadlineAt: new Date(now.getTime() + 30000), correlationId: randomUUID() })
       let validation = await this.qr.validate(token, manager)
       if (validation.valid) {
         // Same employee lock used by credential revoke/deactivation/access-grant changes.
         await manager.getRepository(EmployeeOrmEntity).findOne({ where: { id: validation.employeeId }, lock: { mode: "pessimistic_write" } })
+        now = new Date()
+        attempt.receivedAt = now
+        attempt.deadlineAt = new Date(now.getTime() + 30000)
         validation = await this.qr.validate(token, manager)
       }
       let assignmentId: string | null = null
       if (!validation.valid) attempt.reasonCode = validation.reasonCode
       else {
         attempt.employeeId = validation.employeeId; attempt.qrTokenId = validation.tokenId
-        const [grant] = await manager.query("SELECT id FROM access_grants WHERE employee_id=$1 AND factory_id=$2 AND revoked_at IS NULL AND valid_from<=NOW() AND (valid_to IS NULL OR valid_to>NOW()) LIMIT 1", [validation.employeeId, station.factoryId])
-        const [assignment] = await manager.query("SELECT id FROM employee_assignments WHERE employee_id=$1 AND valid_from<=NOW() AND (valid_to IS NULL OR valid_to>NOW()) ORDER BY valid_from DESC LIMIT 1", [validation.employeeId])
+        const [grant] = await manager.query("SELECT id FROM access_grants WHERE employee_id=$1 AND factory_id=$2 AND revoked_at IS NULL AND valid_from<=$3 AND (valid_to IS NULL OR valid_to>$3) LIMIT 1", [validation.employeeId, station.factoryId, now])
+        const [assignment] = await manager.query("SELECT id FROM employee_assignments WHERE employee_id=$1 AND factory_id=$2 AND valid_from<=$3 AND (valid_to IS NULL OR valid_to>$3) ORDER BY valid_from DESC,id DESC LIMIT 1", [validation.employeeId, station.factoryId, now])
         assignmentId = assignment?.id ?? null
         if (!grant) attempt.reasonCode = "QR_ACCESS_DENIED"
         else if (!assignmentId) attempt.reasonCode = "EMPLOYEE_ASSIGNMENT_REQUIRED"
@@ -77,6 +80,13 @@ export class WebScannerService {
         else attempt.decision = "ALLOW"
       }
       await attempts.save(attempt)
+      if (attempt.decision === "ALLOW") {
+        const redeemed = await this.qr.redeem(token, attempt.id, stationId, manager)
+        if (!redeemed.valid) {
+          attempt.decision = "DENIED"; attempt.reasonCode = redeemed.reasonCode
+          await attempts.save(attempt)
+        }
+      }
       if (attempt.decision === "ALLOW") {
         await this.attendance.record(manager, { employeeId: attempt.employeeId!, attemptId: attempt.id, sourceId: `demo:${stationId}:${eventId}`, factoryId: station.factoryId, direction: station.direction as GateDirection, occurredAt: now, actorUserId: identity.userId, assignmentId: assignmentId! })
       }

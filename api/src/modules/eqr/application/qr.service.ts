@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException } from "@nestjs/common"
 import { randomUUID, type JsonWebKey } from "node:crypto"
 import { DataSource, EntityManager, IsNull } from "typeorm"
-import type { StaticQrCode, QrValidationResult, SelfQrStatus } from "@tmc/contracts"
+import type { IssuedQrToken, QrValidationResult, SelfQrStatus } from "@tmc/contracts"
 import { AuditService } from "../../iam/application/audit.service"
 import type { SessionIdentity } from "../../iam/application/auth.service"
 import { EmployeeOrmEntity } from "../infrastructure/persistence/entities/employee.orm-entity"
@@ -16,7 +16,8 @@ import type { QrValidator } from "./ports/qr-validator.port"
 export class QrService implements QrValidator {
   constructor(private readonly ds: DataSource, private readonly audit: AuditService) {}
   private self(identity: SessionIdentity) {
-    if (!identity.roles.some(r => r.code === "EMP")) throw new ForbiddenException("Employee role required")
+    if (identity.mustChangePassword) throw new ForbiddenException("Password change required")
+    if (!identity.roles.some(r => r.code === "EMP" && r.scopeType === "SELF")) throw new ForbiddenException("Employee role required")
     return employeeId(identity.employeeId)
   }
   private async hr(m: EntityManager, identity: SessionIdentity, id: string) {
@@ -28,18 +29,26 @@ export class QrService implements QrValidator {
   private active(m: EntityManager, id: string) {
     return m.getRepository(QrCredentialOrmEntity).findOne({ where: { employeeId: id, status: "ACTIVE", revokedAt: IsNull() } })
   }
-  private payload(m: EntityManager, id: string) {
-    return m.getRepository(QrCredentialOrmEntity).createQueryBuilder("credential")
-      .addSelect("credential.signedPayload").where("credential.id = :id", { id }).getOne()
-  }
-  async status(identity: SessionIdentity): Promise<SelfQrStatus> {
-    const credential = await this.active(this.ds.manager, this.self(identity))
+  async status(identity: SessionIdentity, tokenId?: string): Promise<SelfQrStatus> {
+    const id = this.self(identity), m = this.ds.manager
+    const employee = await m.getRepository(EmployeeOrmEntity).findOneBy({ id })
+    if (!employee || employee.status !== "ACTIVE") throw new ForbiddenException("Employee inactive")
+    const credential = await this.active(m, id)
     let signingAvailable = false
-    if (credential) {
-      const stored = await this.payload(this.ds.manager, credential.id)
-      signingAvailable = !!stored?.signedPayload && (await this.validateStoredToken(stored.signedPayload, this.ds.manager)).valid
+    try { configuredSigningKey(); signingAvailable = true } catch {}
+    let tokenState: SelfQrStatus["tokenState"] = null
+    if (tokenId !== undefined) {
+      employeeId(tokenId)
+      const row = await m.getRepository(QrTokenOrmEntity).findOneBy({ id: tokenId })
+      if (!credential || !row || row.credentialId !== credential.id || row.revokedAt || !row.expiresAt) tokenState = "REVOKED"
+      else {
+        const [used] = await m.query("SELECT token_id FROM qr_redemptions WHERE token_id=$1", [tokenId])
+        const key = await m.getRepository(QrSigningKeyOrmEntity).createQueryBuilder("key").where("key.key_id=:keyId", { keyId: row.signingKeyId }).getOne()
+        const keyLive = key && key.algorithm === "EdDSA" && ["ACTIVE", "VERIFY_ONLY"].includes(key.status) && key.validFrom.getTime() <= Date.now() && (!key.validTo || key.validTo.getTime() > Date.now())
+        tokenState = used ? "USED" : !keyLive ? "REVOKED" : row.expiresAt.getTime() <= Date.now() ? "EXPIRED" : "ACTIVE"
+      }
     }
-    return { credential: credential ? { id: credential.id, status: credential.status, credentialRef: credential.credentialRef } : null, signingAvailable, serverTime: new Date().toISOString() }
+    return { credential: credential ? { id: credential.id, status: credential.status, credentialRef: credential.credentialRef } : null, signingAvailable, tokenState, serverTime: new Date().toISOString() }
   }
   private async signingKey(m: EntityManager) {
     let signing: ReturnType<typeof configuredSigningKey>
@@ -66,15 +75,10 @@ export class QrService implements QrValidator {
       if (e.status !== "ACTIVE") throw new ConflictException("Inactive employee")
       const prior = await this.active(m, id)
       if (prior && !input.regenerate) throw new ConflictException("Active credential already exists; reissue to replace it")
-      const signing = await this.signingKey(m)
       if (prior) await this.revokeRows(m, identity, id, reason)
-      const issuedAt = new Date(), credentialRef = randomUUID(), tokenId = randomUUID()
-      const token = signCompactQr({ iss: qrIssuer(), aud: qrAudience(), sub: credentialRef, jti: tokenId, iat: Math.floor(issuedAt.getTime() / 1000), kind: "STATIC" }, signing)
-      const credential = m.getRepository(QrCredentialOrmEntity).create({ id: randomUUID(), employeeId: id, credentialRef, signedPayload: token, status: "ACTIVE", issuedByUserId: identity.userId, revokedAt: null, rowVersion: 1, createdAt: issuedAt })
+      const credential = m.getRepository(QrCredentialOrmEntity).create({ id: randomUUID(), employeeId: id, credentialRef: randomUUID(), signedPayload: null, status: "ACTIVE", issuedByUserId: identity.userId, revokedAt: null, rowVersion: 1 })
       await m.save(credential)
-      const tokens = m.getRepository(QrTokenOrmEntity)
-      await tokens.save(tokens.create({ id: tokenId, credentialId: credential.id, signingKeyId: signing.keyId, issuedByUserId: identity.userId, tokenHash: fingerprintQr(token), expiresAt: null, revokedAt: null, createdAt: issuedAt }))
-      await this.audit.write({ actorType: "USER", actorUserId: identity.userId, factoryId, action: "QR_CREDENTIAL_ISSUE", objectType: "EMPLOYEE", objectId: id, outcome: "SUCCESS", afterData: { reason, regenerated: !!prior, mode: "STATIC" } }, m)
+      await this.audit.write({ actorType: "USER", actorUserId: identity.userId, factoryId, action: "QR_CREDENTIAL_ISSUE", objectType: "EMPLOYEE", objectId: id, outcome: "SUCCESS", afterData: { reason, regenerated: !!prior, mode: "DYNAMIC" } }, m)
       return { id: credential.id, status: credential.status, credentialRef: credential.credentialRef }
     })
   }
@@ -94,18 +98,21 @@ export class QrService implements QrValidator {
       return { revoked: true }
     })
   }
-  /** Retrieval never signs or creates a credential, even across sessions/key rotation. */
-  async issue(identity: SessionIdentity): Promise<StaticQrCode> {
+  /** HR grants a credential; the employee requests an expiring display token. */
+  async issue(identity: SessionIdentity): Promise<IssuedQrToken> {
     const id = this.self(identity)
     return this.ds.transaction(async m => {
       const employee = await m.getRepository(EmployeeOrmEntity).findOne({ where: { id }, lock: { mode: "pessimistic_write" } })
       if (!employee || employee.status !== "ACTIVE") throw new ForbiddenException("Employee inactive")
-      const active = await this.active(m, id)
-      const credential = active && await this.payload(m, active.id)
-      if (!credential?.signedPayload) throw new ConflictException({ code: "QR_CREDENTIAL_REQUIRED", message: "HR must provision or reissue a static QR credential" })
-      const valid = await this.validateStoredToken(credential.signedPayload, m)
-      if (!valid.valid) throw new ConflictException({ code: valid.reasonCode, message: "Credential unavailable; contact HR" })
-      return { token: credential.signedPayload, credentialId: credential.id, issuedAt: credential.createdAt.toISOString(), serverTime: new Date().toISOString() }
+      const credential = await this.active(m, id)
+      if (!credential) throw new ConflictException({ code: "QR_CREDENTIAL_REQUIRED", message: "HR must grant QR access" })
+      const signing = await this.signingKey(m)
+      const iat = Math.floor(Date.now() / 1000), expiresAt = new Date((iat + 60) * 1000), issuedAt = new Date(iat * 1000), tokenId = randomUUID()
+      const token = signCompactQr({ iss: qrIssuer(), aud: qrAudience(), sub: credential.credentialRef, jti: tokenId, iat, exp: iat + 60, kind: "DYNAMIC" }, signing)
+      const tokens = m.getRepository(QrTokenOrmEntity)
+      await tokens.save(tokens.create({ id: tokenId, credentialId: credential.id, signingKeyId: signing.keyId, issuedByUserId: identity.userId, tokenHash: fingerprintQr(token), expiresAt, revokedAt: null, createdAt: issuedAt }))
+      await this.audit.write({ actorType: "USER", actorUserId: identity.userId, action: "QR_TOKEN_ISSUE", objectType: "QR_TOKEN", objectId: tokenId, outcome: "SUCCESS" }, m)
+      return { token, tokenId, credentialId: credential.id, issuedAt: issuedAt.toISOString(), expiresAt: expiresAt.toISOString(), serverTime: new Date().toISOString(), refreshAfterSeconds: 5 }
     })
   }
   async validate(token: unknown, m: EntityManager = this.ds.manager): Promise<QrValidationResult> {
@@ -122,15 +129,17 @@ export class QrService implements QrValidator {
     const parsed = verifyCompactQr(token, { ...key, publicJwk: key.publicJwk as JsonWebKey })
     if (!parsed.valid) return parsed
     const claims = parsed.claims, row = await m.getRepository(QrTokenOrmEntity).findOneBy({ id: claims.jti })
-    if (!row || row.expiresAt !== null || row.signingKeyId !== header.kid || row.tokenHash !== fingerprintQr(token as string)) return fail("QR_TOKEN_MISMATCH")
+    if (!row || !row.expiresAt || row.expiresAt.getTime() !== claims.exp * 1000 || row.signingKeyId !== header.kid || row.tokenHash !== fingerprintQr(token as string)) return fail("QR_TOKEN_MISMATCH")
     if (row.revokedAt) return fail("QR_TOKEN_REVOKED")
-    const credential = await this.payload(m, row.credentialId)
-    if (!credential || credential.credentialRef !== claims.sub || credential.signedPayload !== token || credential.status !== "ACTIVE" || credential.revokedAt) return fail("QR_CREDENTIAL_REVOKED")
+    const credential = await m.getRepository(QrCredentialOrmEntity).findOneBy({ id: row.credentialId })
+    if (!credential || credential.credentialRef !== claims.sub || credential.status !== "ACTIVE" || credential.revokedAt) return fail("QR_CREDENTIAL_REVOKED")
+    const [used] = await m.query("SELECT token_id FROM qr_redemptions WHERE token_id=$1", [claims.jti])
+    if (used) return fail("QR_ALREADY_USED")
     const employee = await m.getRepository(EmployeeOrmEntity).findOneBy({ id: credential.employeeId })
     if (!employee || employee.status !== "ACTIVE") return fail("QR_EMPLOYEE_INACTIVE")
-    return { valid: true, employeeId: credential.employeeId, tokenId: claims.jti, credentialId: credential.id, expiresAt: null }
+    return { valid: true, employeeId: credential.employeeId, tokenId: claims.jti, credentialId: credential.id, expiresAt: row.expiresAt.toISOString() }
   }
-  /** Static QR may be reused for distinct attempts. The caller owns attempt idempotency and dispatch. */
+  /** Caller transaction holds the employee lock through redemption and attendance. */
   async redeem(token: unknown, attemptId: string, stationId: string, m: EntityManager): Promise<QrValidationResult & { duplicate?: boolean }> {
     if (!m.queryRunner?.isTransactionActive) throw new BadRequestException("Redemption requires caller-owned active transaction")
     employeeId(attemptId); employeeId(stationId)
@@ -141,10 +150,13 @@ export class QrService implements QrValidator {
     if (!live.valid) return live
     const [attempt] = await m.query("SELECT id,factory_id,employee_id,qr_token_id,token_fingerprint,decision FROM access_attempts WHERE id=$1 AND station_id=$2 FOR UPDATE", [attemptId, stationId])
     if (!attempt || attempt.employee_id !== live.employeeId || attempt.qr_token_id !== live.tokenId || attempt.token_fingerprint !== fingerprintQr(token as string) || attempt.decision === "DENIED") return { valid: false, reasonCode: "QR_ATTEMPT_MISMATCH" }
-    const [grant] = await m.query("SELECT id FROM access_grants WHERE employee_id=$1 AND factory_id=$2 AND revoked_at IS NULL AND valid_from<=NOW() AND (valid_to IS NULL OR valid_to>NOW())", [live.employeeId, attempt.factory_id])
+    const [grant] = await m.query("SELECT id FROM access_grants WHERE employee_id=$1 AND factory_id=$2 AND revoked_at IS NULL AND valid_from<=$3 AND (valid_to IS NULL OR valid_to>$3)", [live.employeeId, attempt.factory_id, new Date()])
     if (!grant) return { valid: false, reasonCode: "QR_ACCESS_REVOKED" }
     const [station] = await m.query("SELECT s.id FROM gate_stations s JOIN factories f ON f.id=s.factory_id WHERE s.id=$1 AND s.factory_id=$2 AND s.status='ACTIVE' AND f.status='ACTIVE'", [stationId, attempt.factory_id])
     if (!station) return { valid: false, reasonCode: "QR_STATION_INACTIVE" }
+    if (!live.expiresAt || Date.parse(live.expiresAt) <= Date.now()) return { valid: false, reasonCode: "QR_EXPIRED" }
+    const inserted = await m.query("INSERT INTO qr_redemptions(token_id,access_attempt_id) VALUES ($1,$2) ON CONFLICT (token_id) DO NOTHING RETURNING token_id", [live.tokenId, attemptId])
+    if (!inserted.length) return { valid: false, reasonCode: "QR_ALREADY_USED" }
     return { ...live, duplicate: false }
   }
 }
