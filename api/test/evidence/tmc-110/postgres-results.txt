@@ -1,0 +1,23 @@
+﻿TAP version 13
+# Subtest: factory assignment: real PostgreSQL factory, validity, scope and atomicity regression
+ok 1 - factory assignment: real PostgreSQL factory, validity, scope and atomicity regression
+  ---
+  duration_ms: 4741.9323
+  type: 'test'
+  ...
+# {"scenario":"legacy-query-vs-corrected-scans","legacyFactory":"00000000-0000-4000-8000-000000000002","bdStationFactory":"00000000-0000-4000-8000-000000000001","snapshots":[{"activity_factory_id":"00000000-0000-4000-8000-000000000001","factory_id":"00000000-0000-4000-8000-000000000001","assignment_id":"00000000-0000-4000-8000-000000000801","direction":"IN"},{"activity_factory_id":"00000000-0000-4000-8000-000000000001","factory_id":"00000000-0000-4000-8000-000000000001","assignment_id":"00000000-0000-4000-8000-000000000801","direction":"OUT"},{"activity_factory_id":"00000000-0000-4000-8000-000000000002","factory_id":"00000000-0000-4000-8000-000000000002","assignment_id":"00000000-0000-4000-8000-000000000802","direction":"IN"},{"activity_factory_id":"00000000-0000-4000-8000-000000000002","factory_id":"00000000-0000-4000-8000-000000000002","assignment_id":"00000000-0000-4000-8000-000000000802","direction":"OUT"}]}
+# {"scenario":"recorder-invariant","wrongFactory":"409","wrongEmployee":"409","invalidTime":"409","newEvents":0}
+# {"scenario":"validity-and-history-scope","validityOffsets":[-1,0,1000],"hrFactoryDepartmentTeam":"PASS","supTeam":"PASS","wrongTeamTotal":0,"empSelf":"PASS","secGateOnly":"PASS","exeAggregateOnly":"PASS","admNoHR":"PASS","historicalSnapshotStable":true}
+# {"scenario":"race-and-retry","stations":["00000000-0000-4000-8000-000000000501","00000000-0000-4000-8000-000000000502"],"tokenId":"030929ca-d13d-4e81-be4b-32b364b8134f","results":[{"status":200,"decision":"ALLOW","reason":null},{"status":200,"decision":"DENIED","reason":"QR_ALREADY_USED"}],"counts":{"redemptions":1,"allowed":1,"events":1},"retryAttendanceId":"6059c033-b02e-4748-8dab-addab3da692b","clock":"server advanced 61 seconds"}
+# {"scenario":"race-and-retry","stations":["00000000-0000-4000-8000-000000000501","00000000-0000-4000-8000-000000000503"],"tokenId":"74814431-bbe1-40db-94ce-63fa57b6762f","results":[{"status":200,"decision":"ALLOW","reason":null},{"status":200,"decision":"DENIED","reason":"QR_ALREADY_USED"}],"counts":{"redemptions":1,"allowed":1,"events":1},"retryAttendanceId":"5855d781-a1c9-4d2a-8497-a60a31e2b16f","clock":"server advanced 61 seconds"}
+# {"scenario":"record-failure-rollback-and-retry","tokenId":"4d04e64a-b4e7-4c3b-b75c-c35296f4e66f","rollbackHttp":500,"retryDecision":"ALLOW","counts":{"redemptions":1,"allowed":1,"events":1},"snapshot":{"activity_factory_id":"00000000-0000-4000-8000-000000000002","factory_id":"00000000-0000-4000-8000-000000000002"}}
+# {"scenario":"audit-rollback-expired-first-request-and-missing-policy","auditHttp":500,"firstExpired":"QR_EXPIRED","absentGrant":"QR_ACCESS_DENIED","absentAssignment":"EMPLOYEE_ASSIGNMENT_REQUIRED","counts":{"redemptions":0,"allowed":0,"events":0}}
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5965.2866
