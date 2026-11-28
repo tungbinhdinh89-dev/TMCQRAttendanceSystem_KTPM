@@ -9,6 +9,8 @@ import { useAuthenticatedNavigationGuard } from "../../lib/authenticated-navigat
 
 type Pending = { stationId: string; eventId: string; token: string }
 const reasons: Record<string, string> = {
+  QR_ALREADY_USED: "Mã QR đã được sử dụng. Hãy chờ mã mới trên trang QR của nhân viên rồi quét lượt tiếp theo.",
+  QR_TOKEN_EXPIRED: "Mã QR đã hết hạn trước khi máy chủ xử lý. Hãy quét mã mới trên trang QR của nhân viên.", QR_EXPIRED: "Mã QR đã hết hạn. Hãy quét mã mới trên trang QR của nhân viên.", QR_TOKEN_USED: "Mã QR đã được sử dụng. Hãy chờ mã mới để quét lượt tiếp theo.", QR_TOKEN_REDEEMED: "Mã QR đã được sử dụng. Hãy quét mã mới cho lượt tiếp theo.",
   QR_ACCESS_DENIED: "Nhân viên chưa có quyền ra/vào nhà máy này.", EMPLOYEE_ASSIGNMENT_REQUIRED: "Nhân viên chưa có phân công tổ chức đang hiệu lực.",
   QR_MALFORMED: "Không đọc được QR hợp lệ của hệ thống.", QR_SIGNATURE_INVALID: "Chữ ký QR không hợp lệ.", QR_CLAIMS_INVALID: "Nội dung QR không hợp lệ.", QR_CREDENTIAL_REVOKED: "QR đã bị thu hồi hoặc cấp lại.", QR_TOKEN_REVOKED: "QR đã bị thu hồi.", QR_EMPLOYEE_INACTIVE: "Nhân viên đã ngừng hoạt động.", QR_ACCESS_REVOKED: "Nhân viên chưa có quyền vào nhà máy này.", ACCESS_GRANT_REQUIRED: "Nhân viên chưa có quyền vào nhà máy này.", ACCESS_DENIED: "Nhân viên không có quyền tại nhà máy này.", DEMO_DUPLICATE_SCAN: "Lượt này đã được ghi nhận gần đây.",
 }

@@ -8,6 +8,9 @@
 .self-qr-code { width: min(100%, 400px); background: #fff; padding: 20px; border-radius: 12px; max-width: 100%; }
 .self-qr-code svg { width: 100%; height: auto; display: block; }
 .self-qr-card progress { width: 100%; accent-color: var(--accent-primary); }
+.self-qr-countdown { width: min(100%, 400px); }
+.self-qr-countdown strong { display: block; margin-bottom: 12px; font-size: 24px; font-variant-numeric: tabular-nums; }
+.self-qr-countdown p { margin: 10px 0 0; color: var(--text-secondary); font-size: 14px; }
 .self-qr-placeholder { padding: 24px 0; color: var(--text-secondary); }
 .self-qr-help { font-size: 14px; line-height: 1.6; color: var(--text-secondary); }
 .self-qr-profile { margin-bottom: 24px; }

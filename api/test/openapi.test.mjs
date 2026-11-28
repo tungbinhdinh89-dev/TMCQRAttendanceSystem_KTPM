@@ -70,6 +70,18 @@ test("API_DOCS_ENABLED=false disables both documentation endpoints", async t => 
   for (const path of ["/api/docs/", "/api/openapi.json"]) assert.equal((await fetch(`${await app.getUrl()}${path}`)).status, 404)
 })
 
+test("dynamic QR documentation separates issuance from status and never accepts employee selectors", async t => {
+  const app = await fixture(t), doc = configureApiDocumentation(app)
+  const issue = doc.paths["/api/qr/self/token"].post
+  assert.equal(issue.requestBody.content["application/json"].schema.maxProperties, 0)
+  const issued = issue.responses["201"].content["application/json"].schema
+  for (const key of ["token", "tokenId", "credentialId", "issuedAt", "expiresAt", "serverTime"]) assert.ok(issued.required.includes(key))
+  const status = doc.paths["/api/qr/self"].get
+  assert.equal(status.parameters.find(p => p.name === "tokenId").schema.format, "uuid")
+  assert.deepEqual(status.responses["200"].content["application/json"].schema.properties.tokenState.enum, ["ACTIVE", "USED", "EXPIRED", "REVOKED"])
+  assert.ok(doc.paths["/api/qr/self/code"].get.responses["200"])
+})
+
 test("scanner documentation uses SEC session security and explicit demo attendance contract", async t => {
   const app = await fixture(t)
   configureApiDocumentation(app)

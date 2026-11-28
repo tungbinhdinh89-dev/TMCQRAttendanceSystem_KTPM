@@ -23,7 +23,7 @@ function fixture(){
   throw Error("Unexpected fixture query")
  }}
  const audit={write:async e=>{if(state.failAudit)throw Error("Audit failed");state.audits.push(e)}}
- const qr={validate:async()=>state.validation&&state.employee.status==="ACTIVE"?{valid:true,employeeId:ids.employee,tokenId:ids.token}:{valid:false,reasonCode:"QR_CREDENTIAL_REVOKED"}}
+ const qr={redeem:async()=>({valid:true}),validate:async()=>state.validation&&state.employee.status==="ACTIVE"?{valid:true,employeeId:ids.employee,tokenId:ids.token}:{valid:false,reasonCode:"QR_CREDENTIAL_REVOKED"}}
  let queue=Promise.resolve()
  const ds={transaction:fn=>{const operation=queue.then(async()=>{const before=structuredClone(state);try{return await fn(manager)}catch(e){Object.assign(state,before);throw e}});queue=operation.catch(()=>{});return operation},query:async()=>[]}
  return {state,manager,ds,qr,audit,get calls(){return calls},service:new WebScannerService(ds,qr,new DemoAttendanceRecorder(),audit)}

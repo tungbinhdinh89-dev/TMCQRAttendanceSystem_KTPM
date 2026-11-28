@@ -1,7 +1,7 @@
 import { createHash, createPrivateKey, createPublicKey, sign, verify, type JsonWebKey } from "node:crypto"
 
-/** No employee identifier or personal data is embedded in a static credential. */
-export type QrClaims = { iss: string; aud: string; sub: string; jti: string; iat: number; kind: "STATIC" }
+/** No employee identifier or personal data is embedded in a short-lived token. */
+export type QrClaims = { iss: string; aud: string; sub: string; jti: string; iat: number; exp: number; kind: "DYNAMIC" }
 export interface VerificationKey { keyId: string; algorithm: string; publicJwk: JsonWebKey; status: string; validFrom: Date; validTo: Date | null }
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export const fingerprintQr = (token: string) => createHash("sha256").update(token).digest("hex")
@@ -34,7 +34,8 @@ export function verifyCompactQr(token: unknown, key: VerificationKey, nowMs = Da
     const publicKey = createPublicKey({ key: key.publicJwk, format: "jwk" })
     if (!verify(null, Buffer.from(`${h}.${p}`), publicKey, Buffer.from(s, "base64url"))) return fail("QR_SIGNATURE_INVALID")
     const c = JSON.parse(Buffer.from(p, "base64url").toString("utf8"))
-    if (!c || typeof c !== "object" || Array.isArray(c) || c.kind !== "STATIC" || c.iss !== qrIssuer() || c.aud !== qrAudience() || typeof c.sub !== "string" || !uuid.test(c.sub) || typeof c.jti !== "string" || !uuid.test(c.jti) || !Number.isSafeInteger(c.iat) || c.iat < 0 || c.iat > Math.floor(nowMs / 1000) || Object.keys(c).some(k => !["iss", "aud", "sub", "jti", "iat", "kind"].includes(k))) return fail("QR_CLAIMS_INVALID")
+    if (!c || typeof c !== "object" || Array.isArray(c) || c.kind !== "DYNAMIC" || c.iss !== qrIssuer() || c.aud !== qrAudience() || typeof c.sub !== "string" || !uuid.test(c.sub) || typeof c.jti !== "string" || !uuid.test(c.jti) || !Number.isSafeInteger(c.iat) || c.iat < 0 || c.iat > Math.floor(nowMs / 1000) || !Number.isSafeInteger(c.exp) || c.exp <= c.iat || c.exp - c.iat > 60 || c.exp - c.iat < 30 || Object.keys(c).some(k => !["iss", "aud", "sub", "jti", "iat", "exp", "kind"].includes(k))) return fail("QR_CLAIMS_INVALID")
+    if (c.exp * 1000 <= nowMs) return fail("QR_EXPIRED")
     return { valid: true, claims: c }
   } catch { return fail("QR_SIGNATURE_INVALID") }
 }

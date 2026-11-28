@@ -2,8 +2,8 @@ import { apiBase } from "../lib/api-base"
 import { z } from "zod"
 const base = apiBase
 const credential = z.object({ id: z.string(), status: z.string(), credentialRef: z.string() })
-const statusSchema = z.object({ credential: credential.nullable(), signingAvailable: z.boolean(), serverTime: z.string().datetime() })
-const staticSchema = z.object({ token: z.string().min(1), credentialId: z.string(), issuedAt: z.string().datetime(), serverTime: z.string().datetime() })
+const statusSchema = z.object({ credential: credential.nullable(), signingAvailable: z.boolean(), serverTime: z.string().datetime(), tokenState: z.enum(["ACTIVE", "USED", "EXPIRED", "REVOKED"]).nullable() })
+const tokenSchema = z.object({ token: z.string().min(1), tokenId: z.string().uuid(), credentialId: z.string(), issuedAt: z.string().datetime(), expiresAt: z.string().datetime(), serverTime: z.string().datetime(), refreshAfterSeconds: z.number().positive() })
 export type SelfQrStatus = z.infer<typeof statusSchema>
 export class QrError extends Error { constructor(public status: number, message: string) { super(message) } }
 async function request(path: string, method = "GET", signal?: AbortSignal) {
@@ -15,6 +15,6 @@ async function request(path: string, method = "GET", signal?: AbortSignal) {
   return response.json()
 }
 export const qrApi = {
-  async status(signal?: AbortSignal) { return statusSchema.parse(await request("/qr/self", "GET", signal)) },
-  async code(signal?: AbortSignal) { return staticSchema.parse(await request("/qr/self/code", "GET", signal)) },
+  async status(tokenId?: string, signal?: AbortSignal) { return statusSchema.parse(await request(`/qr/self${tokenId ? `?tokenId=${encodeURIComponent(tokenId)}` : ""}`, "GET", signal)) },
+  async code(signal?: AbortSignal) { return tokenSchema.parse(await request("/qr/self/token", "POST", signal)) },
 }

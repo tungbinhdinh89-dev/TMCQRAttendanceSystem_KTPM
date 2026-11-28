@@ -1,0 +1,21 @@
+﻿TAP version 13
+# Subtest: dynamic QR: actual PostgreSQL race, atomic rollback, expired retry and factory snapshot
+ok 1 - dynamic QR: actual PostgreSQL race, atomic rollback, expired retry and factory snapshot
+  ---
+  duration_ms: 3784.1373
+  type: 'test'
+  ...
+# {"scenario":"race-and-retry","stations":["00000000-0000-4000-8000-000000000501","00000000-0000-4000-8000-000000000502"],"tokenId":"c9a72fd3-4156-4737-9fc8-b1bbc2f6e39e","results":[{"status":200,"decision":"ALLOW","reason":null},{"status":200,"decision":"DENIED","reason":"QR_ALREADY_USED"}],"counts":{"redemptions":1,"allowed":1,"events":1},"retryAttendanceId":"0b920e15-836f-426c-b139-eaf931abcd5b","clock":"server advanced 61 seconds"}
+# {"scenario":"race-and-retry","stations":["00000000-0000-4000-8000-000000000501","00000000-0000-4000-8000-000000000503"],"tokenId":"35c8c211-d236-4f88-8cbc-7532761a558d","results":[{"status":200,"decision":"ALLOW","reason":null},{"status":200,"decision":"DENIED","reason":"QR_ALREADY_USED"}],"counts":{"redemptions":1,"allowed":1,"events":1},"retryAttendanceId":"9d08d36d-56f4-474a-ab5c-d2e2d9287585","clock":"server advanced 61 seconds"}
+# {"scenario":"record-failure-rollback-and-retry","tokenId":"73ab86ef-1d86-462a-bb7a-4b8235985168","rollbackHttp":500,"retryDecision":"ALLOW","counts":{"redemptions":1,"allowed":1,"events":1},"snapshot":{"activity_factory_id":"00000000-0000-4000-8000-000000000002","factory_id":"00000000-0000-4000-8000-000000000002"}}
+# {"scenario":"audit-rollback-expired-first-request-and-missing-policy","auditHttp":500,"firstExpired":"QR_EXPIRED","absentGrant":"QR_ACCESS_DENIED","absentAssignment":"EMPLOYEE_ASSIGNMENT_REQUIRED","counts":{"redemptions":0,"allowed":0,"events":0}}
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5367.4519
+
