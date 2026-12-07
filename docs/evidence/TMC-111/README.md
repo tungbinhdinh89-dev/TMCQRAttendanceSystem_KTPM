@@ -17,3 +17,7 @@ Suggested review screenshots:
 - `audit-pagination-390.png`: mobile audit footer.
 
 Viewport emulation is not a real Safari/iPhone test. No QR camera or physical gate behavior was exercised by this UI-only ticket.
+
+## Final home attribution follow-up
+
+After the footer-only change requested in review, the home was rechecked at 390/768/1280/1920px in both light and dark modes. All eight checks passed: `Nguyễn Thanh Tùng` appears, `Minh Anh` is absent, and there is no horizontal overflow. The eight home screenshots were refreshed; `home-footer-390-light.png` and `home-footer-1280-light.png` (plus dark variants) show the final footer attribution. The unchanged login/list checks were not repeated.

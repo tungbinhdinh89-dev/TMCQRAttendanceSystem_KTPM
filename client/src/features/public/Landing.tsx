@@ -47,7 +47,7 @@ export default function Landing() {
           </aside>
         </section>
       </main>
-      <footer className="tmc-home-footer"><span>TMC Access</span><p>Không gian làm việc dành cho tài khoản được cấp.</p></footer>
+      <footer className="tmc-home-footer"><span>TMC Access</span><p>Thực hiện: Nguyễn Thanh Tùng</p></footer>
     </div>
   )
 }

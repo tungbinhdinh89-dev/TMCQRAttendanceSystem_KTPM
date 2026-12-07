@@ -148,5 +148,68 @@
   "summary": {
     "passed": 31,
     "failed": 0
+  },
+  "finalHomeFollowup": "After footer-only user-requested attribution change, repeated all four home widths in light/dark; refreshed eight home screenshots and added four footer-visible screenshots. Other previously passing checks were unchanged and not repeated.",
+  "finalNameReview": {
+    "passed": 4,
+    "failed": 0,
+    "checks": [
+      {
+        "width": 390,
+        "themes": [
+          "light",
+          "dark"
+        ],
+        "status": "PASS",
+        "assertions": [
+          "Nguyễn Thanh Tùng displayed",
+          "Minh Anh absent",
+          "No horizontal overflow"
+        ],
+        "screenshotsRefreshed": true
+      },
+      {
+        "width": 768,
+        "themes": [
+          "light",
+          "dark"
+        ],
+        "status": "PASS",
+        "assertions": [
+          "Nguyễn Thanh Tùng displayed",
+          "Minh Anh absent",
+          "No horizontal overflow"
+        ],
+        "screenshotsRefreshed": true
+      },
+      {
+        "width": 1280,
+        "themes": [
+          "light",
+          "dark"
+        ],
+        "status": "PASS",
+        "assertions": [
+          "Nguyễn Thanh Tùng displayed",
+          "Minh Anh absent",
+          "No horizontal overflow"
+        ],
+        "screenshotsRefreshed": true
+      },
+      {
+        "width": 1920,
+        "themes": [
+          "light",
+          "dark"
+        ],
+        "status": "PASS",
+        "assertions": [
+          "Nguyễn Thanh Tùng displayed",
+          "Minh Anh absent",
+          "No horizontal overflow"
+        ],
+        "screenshotsRefreshed": true
+      }
+    ]
   }
 }
