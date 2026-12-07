@@ -1,3 +1,4 @@
+import PasswordField from "../../components/PasswordField"
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { Navigate } from "react-router-dom"
 import { Alert, Button, CircularProgress, TextField } from "@mui/material"
@@ -95,13 +96,13 @@ export default function Qr() {
     catch (e) { setError(e instanceof Error ? e.message : "Chưa đăng xuất được. Vui lòng thử lại.") }
     finally { setBusy(false) }
   }
-  if (!checking && !identity) return <Navigate to="/dang-nhap" replace />
+  if (!checking && !identity) return <Navigate to="/login" replace />
   if (identity && !identity.mustChangePassword && !employee) return <AccessMessage identity={identity} />
   return <main className="self-qr-page">
     <PageHeader title="Mã QR của tôi" description="Mã cá nhân có hạn 60 giây, dùng một lần để chấm công." />
     {error && <Alert severity="error" role="alert">{error}</Alert>}
     {notice && <Alert severity="success" role="status">{notice}</Alert>}
-    {checking ? <CircularProgress aria-label="Kiểm tra phiên đăng nhập" /> : !identity ? <Card><h2>Đăng nhập nhân viên</h2><form onSubmit={login} className="self-qr-form"><TextField label="Tên đăng nhập" autoComplete="username" value={username} onChange={e => setUsername(e.target.value)} required disabled={busy} /><TextField label="Mật khẩu" type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} required disabled={busy} /><Button type="submit" variant="contained" disabled={busy}>Đăng nhập</Button></form></Card> : identity.mustChangePassword ? <MandatoryPasswordChange onChanged={() => { invalidate(); setIdentity(null); setNotice("Đã đổi mật khẩu. Đăng nhập lại bằng mật khẩu mới.") }} onLogout={logout} /> : <>
+    {checking ? <CircularProgress aria-label="Kiểm tra phiên đăng nhập" /> : !identity ? <Card><h2>Đăng nhập nhân viên</h2><form onSubmit={login} className="self-qr-form"><TextField label="Tên đăng nhập" autoComplete="username" value={username} onChange={e => setUsername(e.target.value)} required disabled={busy} /><PasswordField label="Mật khẩu" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} required disabled={busy} /><Button type="submit" variant="contained" disabled={busy}>Đăng nhập</Button></form></Card> : identity.mustChangePassword ? <MandatoryPasswordChange onChanged={() => { invalidate(); setIdentity(null); setNotice("Đã đổi mật khẩu. Đăng nhập lại bằng mật khẩu mới.") }} onLogout={logout} /> : <>
       <Card className="self-qr-profile"><section aria-labelledby="qr-profile-title">
         <p className="self-qr-profile-label">Thông tin nhân viên</p>
         <h2 id="qr-profile-title">{identity.employee?.fullName || "Chưa cập nhật họ tên"}</h2>

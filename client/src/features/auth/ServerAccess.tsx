@@ -10,7 +10,7 @@ import "../management/management.css"
 
 export function AccessMessage({ identity, unavailable = false }: { identity: ManagementIdentity; unavailable?: boolean }) {
   const [error, setError] = useState("")
-  return <main className="management-page"><Brand /><Card><h1>{unavailable ? "Không gian làm việc" : "403 · Không có quyền truy cập"}</h1><p>{unavailable ? "Các chức năng báo cáo, lịch sử và nghiệp vụ dành cho vai trò này chưa được triển khai. Hệ thống không hiển thị dữ liệu mô phỏng như dữ liệu thật." : "Tài khoản hiện tại không được cấp quyền vào trang này. Quyền quản lý không bao gồm quyền xem QR cá nhân của người khác."}</p><p>Đã đăng nhập: <strong>{identity.username}</strong></p>{error && <Alert severity="error">{error}</Alert>}<div className="management-actions"><Link to={serverHome(identity)}>Không gian của tôi</Link><Link to="/">Trang chủ</Link><Button onClick={() => { void managementSession.logout().then(() => window.location.assign("/dang-nhap")).catch(() => setError("Chưa đăng xuất được. Vui lòng thử lại.")) }}>Đăng xuất</Button></div></Card></main>
+  return <main className="management-page"><Brand /><Card><h1>{unavailable ? "Không gian làm việc" : "403 · Không có quyền truy cập"}</h1><p>{unavailable ? "Các chức năng báo cáo, lịch sử và nghiệp vụ dành cho vai trò này chưa được triển khai. Hệ thống không hiển thị dữ liệu mô phỏng như dữ liệu thật." : "Tài khoản hiện tại không được cấp quyền vào trang này. Quyền quản lý không bao gồm quyền xem QR cá nhân của người khác."}</p><p>Đã đăng nhập: <strong>{identity.username}</strong></p>{error && <Alert severity="error">{error}</Alert>}<div className="management-actions"><Link to={serverHome(identity)}>Không gian của tôi</Link><Link to="/">Trang chủ</Link><Button onClick={() => { void managementSession.logout().then(() => window.location.assign("/login")).catch(() => setError("Chưa đăng xuất được. Vui lòng thử lại.")) }}>Đăng xuất</Button></div></Card></main>
 }
 
 export default function ServerAccess({ children, workspace = false, legacy = false }: { children?: ReactNode; workspace?: boolean; legacy?: boolean }) {
@@ -27,8 +27,8 @@ export default function ServerAccess({ children, workspace = false, legacy = fal
   }, [])
   if (checking) return <main className="management-page"><CircularProgress aria-label="Kiểm tra quyền truy cập" /></main>
   if (error) return <main className="management-page"><Alert severity="error">{error}</Alert><Button onClick={() => window.location.reload()}>Thử lại</Button></main>
-  if (!identity) return <Navigate to={`/dang-nhap?returnTo=${encodeURIComponent(location.pathname + location.search)}`} replace />
-  if (identity.mustChangePassword) return <main className="management-page"><Brand /><MandatoryPasswordChange onChanged={() => window.location.assign("/dang-nhap?changed=1")} onLogout={async () => { await managementSession.logout(); window.location.assign("/dang-nhap") }} /></main>
+  if (!identity) return <Navigate to={`/login?returnTo=${encodeURIComponent(location.pathname + location.search)}`} replace />
+  if (identity.mustChangePassword) return <main className="management-page"><Brand /><MandatoryPasswordChange onChanged={() => window.location.assign("/login?changed=1")} onLogout={async () => { await managementSession.logout(); window.location.assign("/login") }} /></main>
   let content: ReactNode = children ?? <Outlet />
   if (workspace || location.pathname === "/workspace") content = <AccessMessage identity={identity} unavailable />
   else if (legacy) {

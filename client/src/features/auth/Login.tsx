@@ -1,4 +1,5 @@
-﻿import { useEffect, useState, type FormEvent } from "react"
+import PasswordField from "../../components/PasswordField"
+import { useEffect, useState, type FormEvent } from "react"
 import { Link, useNavigate, useSearchParams } from "react-router-dom"
 import { Alert, Button, CircularProgress, TextField } from "@mui/material"
 import { Brand, Card } from "../../components/ui"
@@ -39,6 +40,6 @@ export default function Login() {
   }
   async function logout() { await managementSession.logout(); setIdentity(null) }
   return <main className="management-page"><header className="management-top"><Brand /><div><Link to="/">Trang chủ</Link><ThemeToggle /></div></header>
-    {checking ? <CircularProgress aria-label="Kiểm tra phiên đăng nhập" /> : identity?.mustChangePassword ? <MandatoryPasswordChange onChanged={() => { setIdentity(null); setChanged(true) }} onLogout={logout} /> : <Card className="management-login"><h1>Đăng nhập TMC Access</h1><p>Sử dụng tài khoản đã được cấp. Hệ thống sẽ mở đúng không gian theo quyền của bạn.</p>{changed && <Alert severity="success">Đã đổi mật khẩu. Đăng nhập lại bằng mật khẩu mới.</Alert>}{error && <Alert severity="error" role="alert">{error}</Alert>}<form className="management-form" onSubmit={login}><TextField label="Tên đăng nhập" autoComplete="username" value={username} onChange={e => setUsername(e.target.value)} required disabled={busy} /><TextField label="Mật khẩu" type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} required disabled={busy} /><Button variant="contained" type="submit" disabled={busy}>{busy ? "Đang đăng nhập…" : "Đăng nhập"}</Button></form></Card>}
+    {checking ? <CircularProgress aria-label="Kiểm tra phiên đăng nhập" /> : identity?.mustChangePassword ? <MandatoryPasswordChange onChanged={() => { setIdentity(null); setChanged(true) }} onLogout={logout} /> : <Card className="management-login"><h1>Đăng nhập TMC Access</h1><p>Sử dụng tài khoản đã được cấp. Hệ thống sẽ mở đúng không gian theo quyền của bạn.</p>{changed && <Alert severity="success">Đã đổi mật khẩu. Đăng nhập lại bằng mật khẩu mới.</Alert>}{error && <Alert severity="error" role="alert">{error}</Alert>}<form className="management-form" onSubmit={login}><TextField label="Tên đăng nhập" autoComplete="username" value={username} onChange={e => setUsername(e.target.value)} required disabled={busy} /><PasswordField label="Mật khẩu" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} required disabled={busy} /><Button variant="contained" type="submit" disabled={busy}>{busy ? "Đang đăng nhập…" : "Đăng nhập"}</Button></form></Card>}
   </main>
 }

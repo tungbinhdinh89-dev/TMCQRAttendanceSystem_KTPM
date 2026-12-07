@@ -366,7 +366,7 @@ export default function Mobile() {
                 iconStart={<LogOut size={16} />}
                 onClick={() => {
                   logout()
-                  navigate("/dang-nhap")
+                  navigate("/login")
                 }}
               >
                 Đăng xuất
