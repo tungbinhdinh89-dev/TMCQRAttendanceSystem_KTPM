@@ -190,6 +190,8 @@ Giữ terminal mở. Trên bản clone mới chưa cấu hình HTTPS, các đị
 
 Đường dẫn đăng nhập chính là `/login`; đường dẫn cũ `/dang-nhap` tự chuyển sang `/login` và giữ các tham số như `returnTo`/`changed`. Các ô mật khẩu đăng nhập và đổi mật khẩu có nút ẩn/hiện, mặc định được che.
 
+Danh sách nhân viên, lịch sử công/cổng, tổng hợp và audit dùng phân trang gọn với lựa chọn 10/15/20/25/50/100 hàng. Đổi số hàng quay về trang 1 và giữ bộ lọc; nút chuyển trang được khóa khi đang tải.
+
 Nếu đã cấu hình LAN HTTPS, Vite vẫn dùng cấu hình trong `client/.env.local`; hãy mở URL HTTPS được terminal in ra.
 
 | Công việc | Windows PowerShell | macOS/Linux |
