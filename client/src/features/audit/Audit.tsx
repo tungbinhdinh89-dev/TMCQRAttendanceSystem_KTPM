@@ -1,3 +1,5 @@
+import PasswordField from "../../components/PasswordField"
+import CompactPagination from "../../components/CompactPagination"
 import { useEffect, useState, type FormEvent } from "react"
 import { Alert, Button, CircularProgress, Dialog, DialogContent, DialogTitle, MenuItem, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField } from "@mui/material"
 import { Navigate } from "react-router-dom"
@@ -35,14 +37,14 @@ export default function Audit() {
   }, [])
 
   useEffect(() => {
-    setPage(null)
     setDetail(null)
     setError("")
     if (!identity || identity.mustChangePassword || !allowed) return
     const controller = new AbortController()
     setBusy(true)
-    auditApi.search(query, controller.signal).then(result => { if (!controller.signal.aborted) setPage(result) }).catch(e => {
+    auditApi.search(query, controller.signal).then(result => { if (!controller.signal.aborted) { const last = Math.max(1, Math.ceil(result.total / result.pageSize)); if (result.page > last) setQuery(value => ({ ...value, page: last })); else setPage(result) } }).catch(e => {
       if (controller.signal.aborted) return
+      setPage(null)
       setError(e instanceof AuditApiError ? e.message : "Không thể kết nối máy chủ. Kiểm tra kết nối rồi thử lại.")
       if (e instanceof AuditApiError && e.status === 401) { setIdentity(null); setSessionError(e.message) }
     }).finally(() => { if (!controller.signal.aborted) setBusy(false) })
@@ -70,7 +72,7 @@ export default function Audit() {
     for (const [key, value] of Object.entries(filters)) if (value.trim()) Object.assign(next, { [key]: key === "from" || key === "to" ? new Date(value).toISOString() : value.trim() })
     setQuery(next)
   }
-  if (!sessionBusy && !identity) return <Navigate to="/dang-nhap" replace />
+  if (!sessionBusy && !identity) return <Navigate to="/login" replace />
   if (identity && !identity.mustChangePassword && !allowed) return <AccessMessage identity={identity} />
   return <main className="audit-page">
     <PageHeader title="Nhật ký hệ thống" description="Tra cứu hoạt động và kết quả xử lý trong phạm vi được cấp quyền." />
@@ -80,7 +82,7 @@ export default function Audit() {
       <p className="text-text-secondary">Sử dụng tài khoản được cấp quyền xem nhật ký. Phiên đăng nhập được xác thực trên máy chủ.</p>
       <form onSubmit={login} className="audit-login-form">
         <TextField label="Tên đăng nhập" autoComplete="username" value={username} onChange={e => setUsername(e.target.value)} required disabled={sessionBusy} />
-        <TextField label="Mật khẩu" type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} required disabled={sessionBusy} />
+        <PasswordField label="Mật khẩu" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} required disabled={sessionBusy} />
         <Button type="submit" variant="contained" disabled={sessionBusy}>{sessionBusy ? "Đang kiểm tra…" : "Đăng nhập"}</Button>
       </form>
     </Card> : identity.mustChangePassword ? <MandatoryPasswordChange onChanged={() => { setIdentity(null); setSessionError("Đã đổi mật khẩu. Đăng nhập lại bằng mật khẩu mới.") }} onLogout={logout} /> : <>
@@ -99,12 +101,12 @@ export default function Audit() {
         <section aria-label="Kết quả tra cứu" aria-busy={busy}>
           {error && <Alert severity="error" role="alert" action={<Button onClick={() => setReload(value => value + 1)}>Thử lại</Button>}>{error}</Alert>}
           {busy && <div className="audit-loading" role="status"><CircularProgress size={24} /><span>Đang tải nhật ký…</span></div>}
-          {!busy && page && <Card>
+          {page && <Card>
             <div className="audit-results-title" role="status">{page.total.toLocaleString("vi-VN")} bản ghi phù hợp</div>
             {!page.items.length ? <p className="audit-empty">Không có nhật ký phù hợp với bộ lọc và phạm vi của bạn.</p> : <TableContainer className="audit-table"><Table size="small" aria-label="Nhật ký hệ thống"><TableHead><TableRow>{["Thời điểm", "Hành động", "Chủ thể", "Đối tượng", "Kết quả", "Chi tiết"].map(label => <TableCell key={label}>{label}</TableCell>)}</TableRow></TableHead><TableBody>{page.items.map(entry => <TableRow key={entry.id}>
               <TableCell><time dateTime={entry.createdAt}>{new Date(entry.createdAt).toLocaleString("vi-VN")}</time></TableCell><TableCell>{entry.action}</TableCell><TableCell>{entry.actorType}<div className="audit-id">{entry.actorUserId || entry.actorStationId || "—"}</div></TableCell><TableCell>{entry.objectType}<div className="audit-id">{entry.objectId}</div></TableCell><TableCell>{outcomeLabels[entry.outcome] || entry.outcome}</TableCell><TableCell><Button size="small" aria-label={`Xem chi tiết ${entry.action}`} onClick={() => setDetail(entry)}>Xem</Button></TableCell>
             </TableRow>)}</TableBody></Table></TableContainer>}
-            <nav className="audit-pagination" aria-label="Phân trang nhật ký"><TextField select size="small" label="Số dòng" value={query.pageSize} onChange={e => setQuery({ ...query, page: 1, pageSize: Number(e.target.value) })}>{[10, 25, 50, 100].map(size => <MenuItem key={size} value={size}>{size}</MenuItem>)}</TextField><span>Trang {page.page} / {Math.max(1, Math.ceil(page.total / page.pageSize))}</span><div className="audit-actions"><Button disabled={page.page <= 1} onClick={() => setQuery({ ...query, page: page.page - 1 })}>Trang trước</Button><Button disabled={page.page * page.pageSize >= page.total} onClick={() => setQuery({ ...query, page: page.page + 1 })}>Trang sau</Button></div></nav>
+            <CompactPagination total={page.total} page={page.page} pageSize={query.pageSize ?? 25} busy={busy} label="Phân trang nhật ký" onPageChange={page => setQuery(value => ({ ...value, page }))} onPageSizeChange={pageSize => setQuery(value => ({ ...value, page: 1, pageSize }))} />
           </Card>}
         </section>
       </>}

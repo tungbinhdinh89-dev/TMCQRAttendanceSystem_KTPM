@@ -1,0 +1,122 @@
+[
+  {
+    "role": "HR",
+    "path": "/employees",
+    "pageSize": 10,
+    "status": 200,
+    "rows": 10,
+    "total": 56
+  },
+  {
+    "role": "HR",
+    "path": "/employees",
+    "pageSize": 15,
+    "status": 200,
+    "rows": 15,
+    "total": 56
+  },
+  {
+    "role": "HR",
+    "path": "/employees",
+    "pageSize": 20,
+    "status": 200,
+    "rows": 20,
+    "total": 56
+  },
+  {
+    "role": "HR",
+    "path": "/attendance/history",
+    "pageSize": 10,
+    "status": 200,
+    "rows": 10,
+    "total": 203
+  },
+  {
+    "role": "HR",
+    "path": "/attendance/history",
+    "pageSize": 15,
+    "status": 200,
+    "rows": 15,
+    "total": 203
+  },
+  {
+    "role": "HR",
+    "path": "/attendance/history",
+    "pageSize": 20,
+    "status": 200,
+    "rows": 20,
+    "total": 203
+  },
+  {
+    "role": "SEC",
+    "path": "/gate/history",
+    "pageSize": 10,
+    "status": 200,
+    "rows": 8,
+    "total": 8
+  },
+  {
+    "role": "SEC",
+    "path": "/gate/history",
+    "pageSize": 15,
+    "status": 200,
+    "rows": 8,
+    "total": 8
+  },
+  {
+    "role": "SEC",
+    "path": "/gate/history",
+    "pageSize": 20,
+    "status": 200,
+    "rows": 8,
+    "total": 8
+  },
+  {
+    "role": "EXE",
+    "path": "/attendance/summary",
+    "pageSize": 10,
+    "status": 200,
+    "rows": 5,
+    "total": 5
+  },
+  {
+    "role": "EXE",
+    "path": "/attendance/summary",
+    "pageSize": 15,
+    "status": 200,
+    "rows": 5,
+    "total": 5
+  },
+  {
+    "role": "EXE",
+    "path": "/attendance/summary",
+    "pageSize": 20,
+    "status": 200,
+    "rows": 5,
+    "total": 5
+  },
+  {
+    "role": "ADM",
+    "path": "/audit-entries",
+    "pageSize": 10,
+    "status": 200,
+    "rows": 10,
+    "total": 113
+  },
+  {
+    "role": "ADM",
+    "path": "/audit-entries",
+    "pageSize": 15,
+    "status": 200,
+    "rows": 15,
+    "total": 114
+  },
+  {
+    "role": "ADM",
+    "path": "/audit-entries",
+    "pageSize": 20,
+    "status": 200,
+    "rows": 20,
+    "total": 115
+  }
+]

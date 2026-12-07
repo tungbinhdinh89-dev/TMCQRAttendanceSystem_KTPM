@@ -6,6 +6,7 @@ import Management from "./features/management/Management"
 import Qr from "./features/qr/Qr"
 import Landing from "./features/public/Landing"
 import Login from "./features/auth/Login"
+import LegacyLoginRedirect from "./features/auth/LegacyLoginRedirect"
 import ServerAccess from "./features/auth/ServerAccess"
 import MuiBridge from "./styles/mui-theme"
 import { lazy, Suspense, useEffect } from "react"
@@ -32,7 +33,8 @@ export default function App() {
           <MuiBridge>
             <Routes>
               <Route path="/" element={<Landing />} />
-              <Route path="/dang-nhap" element={<Login />} />
+              <Route path="/login" element={<Login />} />
+              <Route path="/dang-nhap" element={<LegacyLoginRedirect />} />
               <Route element={<ServerAccess />}>
                 <Route path="/audit" element={<Audit />} />
                 <Route path="/management" element={<Management />} />

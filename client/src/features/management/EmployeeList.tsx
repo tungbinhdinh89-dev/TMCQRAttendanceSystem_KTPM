@@ -1,12 +1,13 @@
+import CompactPagination from "../../components/CompactPagination"
 import { useState } from "react"
 import { Link } from "react-router-dom"
 import { Button, Chip, IconButton, InputAdornment, LinearProgress, Menu, MenuItem, Skeleton, TextField } from "@mui/material"
-import { ArrowRight, ChevronLeft, ChevronRight, MoreHorizontal, Pencil, Plus, RefreshCw, Search, SlidersHorizontal, UserRoundCheck, UserRoundX, Users, X } from "lucide-react"
+import { ArrowRight, MoreHorizontal, Pencil, Plus, RefreshCw, Search, SlidersHorizontal, UserRoundCheck, UserRoundX, Users, X } from "lucide-react"
 import { initials } from "../../lib/date"
 import { text, type EmployeePage, type Organization, type RecordRow } from "../../data/management"
 import "./employee-list.css"
 
-type Query = { q: string; factoryId: string; status: string; page: number }
+type Query = { q: string; factoryId: string; status: string; page: number; pageSize: number }
 type Props = {
   employees: EmployeePage; organization: Organization; query: Query; search: string; busy: boolean; hasError: boolean
   onSearch: (value: string) => void; onQuery: (patch: Partial<Query>) => void; onApply: () => void; onReset: () => void
@@ -15,9 +16,6 @@ type Props = {
 export default function EmployeeList({ employees, organization, query, search, busy, hasError, onSearch, onQuery, onApply, onReset, onCreate, onRefresh, onEdit, onStatus }: Props) {
   const [menu, setMenu] = useState<{ anchor: HTMLElement; employee: RecordRow } | null>(null)
   const hasFilters = !!(query.q || query.factoryId || query.status)
-  const totalPages = Math.max(1, Math.ceil(employees.total / employees.pageSize))
-  const start = employees.items.length ? (query.page - 1) * employees.pageSize + 1 : 0
-  const end = employees.items.length ? start + employees.items.length - 1 : 0
   const factory = organization.factories.find(row => row.id === query.factoryId)
   function actions(row: RecordRow) {
     return <div className="employee-row-actions"><Button component={Link} to={`/management/employees/${row.id}`} endIcon={<ArrowRight size={15} />} disabled={busy}>Chi tiết</Button><IconButton aria-label={`Thao tác cho ${text(row, "fullName")}`} aria-haspopup="menu" aria-expanded={menu?.employee.id === row.id} aria-controls={menu?.employee.id === row.id ? "employee-row-menu" : undefined} disabled={busy} onClick={event => setMenu({ anchor: event.currentTarget, employee: row })}><MoreHorizontal size={20} /></IconButton></div>
@@ -43,7 +41,7 @@ export default function EmployeeList({ employees, organization, query, search, b
           <div className="employee-list-mobile">{employees.items.map(row => <article key={row.id} className="employee-mobile-row"><div className="employee-mobile-person">{person(row)}{status(row)}</div><dl><div><dt>Mã nhân viên</dt><dd>{text(row, "employeeCode")}</dd></div><div><dt>Mã HRS</dt><dd>{text(row, "externalHrId") || "—"}</dd></div></dl>{actions(row)}</article>)}</div>
         </>}
       </div>
-      <footer className="employee-list-pagination"><span>Hiển thị <strong>{start}–{end}</strong> / {employees.total.toLocaleString("vi-VN")} hồ sơ</span><div><span>Trang {query.page} / {totalPages}</span><IconButton aria-label="Trang nhân viên trước" disabled={busy || query.page <= 1} onClick={() => onQuery({ page: query.page - 1 })}><ChevronLeft size={19} /></IconButton><IconButton aria-label="Trang nhân viên tiếp theo" disabled={busy || query.page * employees.pageSize >= employees.total} onClick={() => onQuery({ page: query.page + 1 })}><ChevronRight size={19} /></IconButton></div></footer>
+      <CompactPagination total={employees.total} page={employees.page} pageSize={query.pageSize} busy={busy} label="Phân trang nhân viên" onPageChange={page => onQuery({ page })} onPageSizeChange={pageSize => onQuery({ pageSize, page: 1 })} />
     </div>
     <Menu id="employee-row-menu" anchorEl={menu?.anchor} open={!!menu} onClose={() => setMenu(null)}><MenuItem onClick={() => { if (menu) onEdit(menu.employee); setMenu(null) }}><Pencil size={17} /><span>Sửa hồ sơ</span></MenuItem><MenuItem onClick={() => { if (menu) onStatus(menu.employee); setMenu(null) }} sx={{ gap: 1.5, color: menu?.employee.status === "ACTIVE" ? "error.main" : "inherit" }}>{menu?.employee.status === "ACTIVE" ? <UserRoundX size={17} /> : <UserRoundCheck size={17} />}<span>{menu?.employee.status === "ACTIVE" ? "Ngừng hoạt động" : "Kích hoạt lại"}</span></MenuItem></Menu>
   </section>

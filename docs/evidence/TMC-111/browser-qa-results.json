@@ -1,0 +1,215 @@
+{
+  "ticket": "TMC-111",
+  "githubIssue": 127,
+  "environment": {
+    "browser": "Installed Google Chrome headless via local CDP",
+    "frontend": "Isolated worktree Vite http://127.0.0.1:5178",
+    "viewports": [
+      390,
+      768,
+      1280,
+      1920
+    ],
+    "api": "Synthetic mocked fetch responses for deterministic UI states; no database mutation or hardware claims"
+  },
+  "checks": [
+    {
+      "name": "landing 390px light/dark no overflow",
+      "status": "PASS"
+    },
+    {
+      "name": "landing 768px light/dark no overflow",
+      "status": "PASS"
+    },
+    {
+      "name": "landing 1280px light/dark no overflow",
+      "status": "PASS"
+    },
+    {
+      "name": "landing 1920px light/dark no overflow",
+      "status": "PASS"
+    },
+    {
+      "name": "landing keyboard skip link focuses main",
+      "status": "PASS"
+    },
+    {
+      "name": "scanner CTA unauthenticated redirects to /login preserving returnTo",
+      "status": "PASS"
+    },
+    {
+      "name": "legacy login redirect preserves query and hash",
+      "status": "PASS"
+    },
+    {
+      "name": "login password hidden by default; keyboard toggle does not submit",
+      "status": "PASS"
+    },
+    {
+      "name": "mandatory password fields toggle independently and preserve validation",
+      "status": "PASS"
+    },
+    {
+      "name": "employee pagination size resets page and keeps search; last/empty/loading states",
+      "status": "PASS"
+    },
+    {
+      "name": "/attendance page size 10/15/20 server query + filter preservation",
+      "status": "PASS"
+    },
+    {
+      "name": "/gate-history page size 10/15/20 server query + filter preservation",
+      "status": "PASS"
+    },
+    {
+      "name": "/attendance-summary page size 10/15/20 server query + filter preservation",
+      "status": "PASS"
+    },
+    {
+      "name": "/audit page size 10/15/20 server query + filter preservation",
+      "status": "PASS"
+    },
+    {
+      "name": "uncaught browser exceptions",
+      "status": "PASS",
+      "errors": []
+    },
+    {
+      "name": "/management?tab=employees shrinking total redirects to valid last page; one-page controls",
+      "status": "PASS"
+    },
+    {
+      "name": "/management?tab=employees 403 clears prior results",
+      "status": "PASS"
+    },
+    {
+      "name": "/management?tab=employees network failure clears prior results",
+      "status": "PASS"
+    },
+    {
+      "name": "/attendance shrinking total redirects to valid last page; one-page controls",
+      "status": "PASS"
+    },
+    {
+      "name": "/attendance 403 clears prior results",
+      "status": "PASS"
+    },
+    {
+      "name": "/attendance network failure clears prior results",
+      "status": "PASS"
+    },
+    {
+      "name": "/gate-history shrinking total redirects to valid last page; one-page controls",
+      "status": "PASS"
+    },
+    {
+      "name": "/gate-history 403 clears prior results",
+      "status": "PASS"
+    },
+    {
+      "name": "/gate-history network failure clears prior results",
+      "status": "PASS"
+    },
+    {
+      "name": "/attendance-summary shrinking total redirects to valid last page; one-page controls",
+      "status": "PASS"
+    },
+    {
+      "name": "/attendance-summary 403 clears prior results",
+      "status": "PASS"
+    },
+    {
+      "name": "/attendance-summary network failure clears prior results",
+      "status": "PASS"
+    },
+    {
+      "name": "/audit shrinking total redirects to valid last page; one-page controls",
+      "status": "PASS"
+    },
+    {
+      "name": "/audit 403 clears prior results",
+      "status": "PASS"
+    },
+    {
+      "name": "/audit network failure clears prior results",
+      "status": "PASS"
+    },
+    {
+      "name": "native Enter reveals and Space masks focused password field",
+      "status": "PASS",
+      "evidence": "Dedicated keyboard CDP run observed native click activation and input types password -> text -> password; no form submit"
+    }
+  ],
+  "limitations": [
+    "Browser screenshots use synthetic API fixtures; see live-api-page-sizes.json for separate real backend evidence.",
+    "Desktop Chrome viewport resizing is not a real iPhone/Safari/device camera test.",
+    "No database writes, deployment or changes to user browser profile were performed."
+  ],
+  "summary": {
+    "passed": 31,
+    "failed": 0
+  },
+  "finalHomeFollowup": "After footer-only user-requested attribution change, repeated all four home widths in light/dark; refreshed eight home screenshots and added four footer-visible screenshots. Other previously passing checks were unchanged and not repeated.",
+  "finalNameReview": {
+    "passed": 4,
+    "failed": 0,
+    "checks": [
+      {
+        "width": 390,
+        "themes": [
+          "light",
+          "dark"
+        ],
+        "status": "PASS",
+        "assertions": [
+          "Nguyễn Thanh Tùng displayed",
+          "Minh Anh absent",
+          "No horizontal overflow"
+        ],
+        "screenshotsRefreshed": true
+      },
+      {
+        "width": 768,
+        "themes": [
+          "light",
+          "dark"
+        ],
+        "status": "PASS",
+        "assertions": [
+          "Nguyễn Thanh Tùng displayed",
+          "Minh Anh absent",
+          "No horizontal overflow"
+        ],
+        "screenshotsRefreshed": true
+      },
+      {
+        "width": 1280,
+        "themes": [
+          "light",
+          "dark"
+        ],
+        "status": "PASS",
+        "assertions": [
+          "Nguyễn Thanh Tùng displayed",
+          "Minh Anh absent",
+          "No horizontal overflow"
+        ],
+        "screenshotsRefreshed": true
+      },
+      {
+        "width": 1920,
+        "themes": [
+          "light",
+          "dark"
+        ],
+        "status": "PASS",
+        "assertions": [
+          "Nguyễn Thanh Tùng displayed",
+          "Minh Anh absent",
+          "No horizontal overflow"
+        ],
+        "screenshotsRefreshed": true
+      }
+    ]
+  }
+}

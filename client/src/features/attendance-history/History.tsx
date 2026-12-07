@@ -1,3 +1,4 @@
+import CompactPagination from "../../components/CompactPagination"
 import { useEffect, useState, type FormEvent } from "react"
 import { Link, Navigate, useSearchParams } from "react-router-dom"
 import { Alert, Button, Chip, CircularProgress, Dialog, DialogContent, DialogTitle, MenuItem, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField } from "@mui/material"
@@ -43,12 +44,12 @@ export default function History({ mode }: { mode: HistoryMode }) {
     return () => controller.abort()
   }, [mode])
   useEffect(() => {
-    setResult(null)
     if (!identity || !allowed || identity.mustChangePassword) return
     const controller = new AbortController()
     setBusy(true); setError("")
-    readHistory(mode, query, controller.signal).then(data => { if (!controller.signal.aborted) setResult(data) }).catch(e => {
+    readHistory(mode, query, controller.signal).then(data => { if (!controller.signal.aborted) { const last = Math.max(1, Math.ceil(data.total / data.pageSize)); if (data.page > last) setQuery(value => ({ ...value, page: last })); else setResult(data) } }).catch(e => {
       if (controller.signal.aborted) return
+      setResult(null)
       setError(e instanceof Error ? e.message : "Không thể kết nối máy chủ. Kiểm tra mạng rồi thử lại.")
       if (e instanceof ManagementError && e.status === 401) setIdentity(null)
     }).finally(() => { if (!controller.signal.aborted) setBusy(false) })
@@ -79,11 +80,11 @@ export default function History({ mode }: { mode: HistoryMode }) {
     if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start || end - start > 93 * 86400000) { setError("Chọn khoảng thời gian hợp lệ, tối đa 93 ngày."); return }
     setQuery(queryFor(filters, query.pageSize))
   }
-  if (!checking && !identity && !error) return <Navigate to="/dang-nhap" replace />
+  if (!checking && !identity && !error) return <Navigate to="/login" replace />
   if (identity && !allowed) return <AccessMessage identity={identity} />
   return <main className="audit-page">
     <PageHeader title={heading[mode]} description={mode === "summary" ? "Số lượt vào/ra theo ngày và nhà máy trong phạm vi điều hành được cấp." : mode === "gate" ? "Theo dõi lượt quét và kết quả tại cổng trong nhà máy được giao." : "Tra cứu các sự kiện chấm công đã ghi nhận trong phạm vi của bạn."} />
-    {error && <Alert severity="error" action={<Button onClick={() => identity ? setReload(n => n + 1) : window.location.assign("/dang-nhap")}>{identity ? "Thử lại" : "Đăng nhập"}</Button>}>{error}</Alert>}
+    {error && <Alert severity="error" action={<Button onClick={() => identity ? setReload(n => n + 1) : window.location.assign("/login")}>{identity ? "Thử lại" : "Đăng nhập"}</Button>}>{error}</Alert>}
     {allowed && <>
       <p className="history-scope">{mode === "summary" ? "Chỉ hiển thị số liệu tổng hợp; không cung cấp hồ sơ hoặc lịch sử từng nhân viên." : mode === "gate" ? "Nhật ký cổng không phải bảng công. Lượt bị từ chối hoặc chưa ghi nhận không được tính là đã chấm công." : selfOnly ? "Bạn đang xem lịch sử của chính mình. Bạn không có quyền tự sửa công." : "Chỉ hiển thị nhân viên trong phạm vi được giao. Trang này chỉ đọc, không thay đổi dữ liệu công."}</p>
       <Card><form onSubmit={apply} className="audit-filters" aria-label="Bộ lọc lịch sử">
@@ -99,11 +100,11 @@ export default function History({ mode }: { mode: HistoryMode }) {
       </form><p className="history-note">Ngày và kết quả dùng múi giờ Việt Nam (UTC+7). Khoảng tra cứu tối đa 93 ngày. Bộ lọc không mở rộng phạm vi được cấp.</p></Card>
       <section aria-label="Kết quả lịch sử" aria-busy={busy}>
         {busy && <div className="audit-loading" role="status"><CircularProgress size={24} />Đang tải dữ liệu…</div>}
-        {!busy && result && <Card><div className="audit-results-title" role="status">{result.total.toLocaleString("vi-VN")} {mode === "summary" ? "nhóm ngày / nhà máy" : "bản ghi"}</div>
+        {result && <Card><div className="audit-results-title" role="status">{result.total.toLocaleString("vi-VN")} {mode === "summary" ? "nhóm ngày / nhà máy" : "bản ghi"}</div>
           {!result.items.length ? <p className="audit-empty">Không có dữ liệu phù hợp trong khoảng thời gian và phạm vi của bạn.</p> : <TableContainer className="audit-table"><Table size="small" aria-label={heading[mode]}><TableHead><TableRow>{(mode === "summary" ? ["Ngày", "Nhà máy", "Lượt vào", "Lượt ra", "Tổng lượt", "Số nhân viên", "Lượt mô phỏng"] : mode === "gate" ? ["Thời điểm", "Trạm / nhà máy", "Hướng", "Nhân viên", "Kết quả quét", "Ghi công", "Chi tiết"] : ["Thời điểm", "Nhân viên", "Nhà máy / trạm", "Hướng", "Nguồn", "Trạng thái", "Chi tiết"]).map(label => <TableCell key={label}>{label}</TableCell>)}</TableRow></TableHead><TableBody>
             {mode === "summary" ? (result as import("../../../../contracts/src/attendance").AttendanceSummaryPage).items.map(row => <TableRow key={`${row.day}:${row.factoryId}`}><TableCell>{row.day}</TableCell><TableCell>{row.factoryName}</TableCell><TableCell>{row.inCount}</TableCell><TableCell>{row.outCount}</TableCell><TableCell>{row.eventCount}</TableCell><TableCell>{row.employeeCount}</TableCell><TableCell>{row.demoCount}</TableCell></TableRow>) : mode === "gate" ? (result as import("../../../../contracts/src/attendance").GateHistoryPage).items.map(row => <TableRow key={row.id}><TableCell><time dateTime={row.occurredAt}>{timestamp(row.occurredAt)}</time></TableCell><TableCell>{row.stationCode}<div className="history-note">{row.factoryName}</div></TableCell><TableCell>{row.direction === "IN" ? "Vào" : "Ra"}</TableCell><TableCell>{row.employeeCode || "—"}<div>{row.fullName}</div></TableCell><TableCell>{row.decision}<div className="history-note">{row.reasonCode}</div></TableCell><TableCell><Chip size="small" color={row.attendanceState === "RECORDED" ? "success" : "default"} label={row.attendanceState === "RECORDED" ? "Đã ghi nhận" : "Chưa ghi nhận"} /><div className="history-note">{source(row.sourceKind)}</div></TableCell><TableCell><Button component={Link} to={detailLink(row.id)}>Chi tiết</Button></TableCell></TableRow>) : (result as import("../../../../contracts/src/attendance").AttendanceHistoryPage).items.map(row => <TableRow key={row.id}><TableCell><time dateTime={row.occurredAt}>{timestamp(row.occurredAt)}</time></TableCell><TableCell>{row.employeeCode}<div>{row.fullName}</div></TableCell><TableCell>{row.factoryName}<div className="history-note">{row.stationCode || "—"}</div></TableCell><TableCell>{row.direction === "IN" ? "Vào" : "Ra"}</TableCell><TableCell>{source(row.sourceType)}</TableCell><TableCell><Chip size="small" color={row.isVoided ? "default" : "success"} label={row.isVoided ? "Đã hủy" : "Đã ghi nhận"} /></TableCell><TableCell><Button component={Link} to={detailLink(row.id)}>Chi tiết</Button></TableCell></TableRow>)}
           </TableBody></Table></TableContainer>}
-          <nav className="audit-pagination" aria-label="Phân trang lịch sử"><TextField select label="Số dòng" size="small" value={query.pageSize} onChange={e => setQuery({ ...query, page: 1, pageSize: Number(e.target.value) })}>{[10, 25, 50, 100].map(size => <MenuItem key={size} value={size}>{size}</MenuItem>)}</TextField><span>Trang {result.page} / {Math.max(1, Math.ceil(result.total / result.pageSize))}</span><div className="audit-actions"><Button disabled={result.page <= 1} onClick={() => setQuery({ ...query, page: result.page - 1 })}>Trang trước</Button><Button disabled={result.page * result.pageSize >= result.total} onClick={() => setQuery({ ...query, page: result.page + 1 })}>Trang sau</Button></div></nav>
+          <CompactPagination total={result.total} page={result.page} pageSize={query.pageSize} busy={busy} label="Phân trang lịch sử" onPageChange={page => setQuery(value => ({ ...value, page }))} onPageSizeChange={pageSize => setQuery(value => ({ ...value, page: 1, pageSize }))} />
           {mode === "summary" && <p className="history-note">Đếm các sự kiện còn hiệu lực; không phải tổng giờ làm hoặc bảng lương. Số nhân viên là số người riêng biệt trong từng nhóm, không cộng giữa các ngày.</p>}
         </Card>}
       </section>

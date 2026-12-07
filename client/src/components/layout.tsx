@@ -82,14 +82,14 @@ export function PublicShell({ children }: { children: ReactNode }) {
           <Tooltip content="Không gian doanh nghiệp" position="right">
             <SidebarButton
               icon={<Building2 className="size-full" strokeWidth={1.5} />}
-              onClick={() => navigate("/dang-nhap")}
+              onClick={() => navigate("/login")}
               aria-label="Không gian doanh nghiệp"
             />
           </Tooltip>
           <Tooltip content="Ứng dụng nhân viên" position="right">
             <SidebarButton
               icon={<Smartphone className="size-full" strokeWidth={1.5} />}
-              onClick={() => navigate("/dang-nhap?role=employee")}
+              onClick={() => navigate("/login?role=employee")}
               aria-label="Ứng dụng nhân viên"
             />
           </Tooltip>
@@ -243,7 +243,7 @@ export default function DesktopLayout() {
               aria-label="Đăng xuất"
               onClick={() => {
                 logout()
-                navigate("/dang-nhap")
+                navigate("/login")
               }}
             />
           </div>

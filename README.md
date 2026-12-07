@@ -182,11 +182,15 @@ Giữ terminal mở. Trên bản clone mới chưa cấu hình HTTPS, các đị
 
 | Địa chỉ | Công dụng |
 | --- | --- |
-| `http://localhost:5173/dang-nhap` | Đăng nhập ứng dụng |
+| `http://localhost:5173/login` | Đăng nhập ứng dụng |
 | `http://localhost:5173/management?tab=employees` | HR quản lý nhân viên |
 | `http://localhost:5173/qr` | EMP xem QR cá nhân |
 | `http://localhost:3000/api/docs` | Swagger, thử API bằng cookie đăng nhập |
 | `http://localhost:3000/api/openapi.json` | OpenAPI dạng JSON |
+
+Đường dẫn đăng nhập chính là `/login`; đường dẫn cũ `/dang-nhap` tự chuyển sang `/login` và giữ các tham số như `returnTo`/`changed`. Các ô mật khẩu đăng nhập và đổi mật khẩu có nút ẩn/hiện, mặc định được che.
+
+Danh sách nhân viên, lịch sử công/cổng, tổng hợp và audit dùng phân trang gọn với lựa chọn 10/15/20/25/50/100 hàng. Đổi số hàng quay về trang 1 và giữ bộ lọc; nút chuyển trang được khóa khi đang tải.
 
 Nếu đã cấu hình LAN HTTPS, Vite vẫn dùng cấu hình trong `client/.env.local`; hãy mở URL HTTPS được terminal in ra.
 
