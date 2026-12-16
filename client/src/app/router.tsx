@@ -39,7 +39,7 @@ function Guard({
       children
     ) : (
       <Navigate
-        to={`/dang-nhap?returnTo=${encodeURIComponent(location.pathname + location.search)}`}
+        to={`/login?returnTo=${encodeURIComponent(location.pathname + location.search)}`}
         replace
       />
     )
@@ -49,7 +49,7 @@ function Guard({
 function AppIndex() {
   const { account } = useApp()
   return (
-    <Navigate to={account ? homeFor(account.role) : "/dang-nhap"} replace />
+    <Navigate to={account ? homeFor(account.role) : "/login"} replace />
   )
 }
 export function ErrorPage({ forbidden = false }: { forbidden?: boolean }) {
@@ -94,7 +94,7 @@ export default function Router() {
       <Routes>
         <Route path="/app/audit" element={<Navigate to="/audit" replace />} />
         <Route path="/" element={<Landing />} />
-        <Route path="/dang-nhap" element={<Login />} />
+        <Route path="/login" element={<Login />} />
         <Route
           path="/app"
           element={

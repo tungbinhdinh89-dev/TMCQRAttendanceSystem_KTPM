@@ -32,6 +32,7 @@ env-variable.txt
 /plans
 # Local-only documentation and package cache
 /doc/
+/docs/
 /report/
 /.pnpm-store/
 !.env.example

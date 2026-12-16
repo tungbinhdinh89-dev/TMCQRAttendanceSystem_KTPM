@@ -1,0 +1,12 @@
+.compact-pagination { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 20px; border-top: 1px solid var(--border-secondary); margin-top: 16px; padding: 12px 0 0; color: var(--text-secondary); font-size: 13px; min-width: 0; }
+.compact-pagination-range { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.compact-pagination-range strong { color: var(--text-primary); font-weight: 600; }
+.compact-pagination-controls { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px 16px; min-width: 0; }
+.compact-pagination-size { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.compact-pagination-size select { min-height: 44px; padding: 6px 28px 6px 10px; border: 1px solid var(--border-secondary); border-radius: 8px; background: var(--input-bg); color: var(--text-primary); font: inherit; cursor: pointer; }
+.compact-pagination-size select:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 2px; }
+.compact-pagination-size select:disabled { opacity: .55; cursor: default; }
+.compact-pagination .MuiPaginationItem-root { min-width: 36px; min-height: 44px; font: inherit; }
+.employee-list-panel > .compact-pagination { margin-top: 0; padding: 12px 24px; }
+@media (max-width: 600px) { .compact-pagination-range { width: 100%; } .compact-pagination-controls { justify-content: space-between; width: 100%; gap: 8px; } .compact-pagination .MuiPaginationItem-root { min-width: 30px; margin-inline: 1px; } .employee-list-panel > .compact-pagination { padding-inline: 16px; } }
+@media (max-width: 380px) { .compact-pagination-controls { justify-content: flex-start; flex-wrap: wrap; } }

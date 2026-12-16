@@ -84,7 +84,9 @@ pnpm dev
 # Tương đương: node scripts/project.mjs run
 ```
 
-Khi ứng dụng khởi động xong, mở **http://localhost:5173/dang-nhap** để đăng nhập. Tài liệu và giao diện thử API nằm tại **http://localhost:3000/api/docs**.
+Khi ứng dụng khởi động xong, mở **http://localhost:5173/login** để đăng nhập. Đường dẫn cũ `/dang-nhap` vẫn chuyển tiếp đến trang đăng nhập và giữ các tham số đi kèm. Các ô mật khẩu có nút ẩn/hiện để tiện kiểm tra khi nhập. Tài liệu và giao diện thử API nằm tại **http://localhost:3000/api/docs**.
+
+Các danh sách nhân viên, lịch sử công, nhật ký cổng, tổng hợp và audit đều hỗ trợ phân trang với lựa chọn 10, 15, 20, 25, 50 hoặc 100 dòng. Khi đổi số dòng, danh sách quay về trang đầu và giữ nguyên bộ lọc; các nút chuyển trang tạm khóa trong lúc tải dữ liệu.
 
 Giữ terminal mở trong lúc sử dụng và nhấn `Ctrl+C` khi muốn dừng. Nếu vừa sửa mã backend hoặc cấu hình `.env`, hãy dừng rồi chạy lại để ứng dụng build và nạp thay đổi.
 

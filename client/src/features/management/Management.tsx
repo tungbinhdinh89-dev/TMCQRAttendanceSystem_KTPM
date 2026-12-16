@@ -1,3 +1,4 @@
+import PasswordField from "../../components/PasswordField"
 import { useEffect, useState, type FormEvent } from "react"
 import { Link, Navigate, useParams, useSearchParams } from "react-router-dom"
 import { Alert, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Tab, Tabs, TextField } from "@mui/material"
@@ -34,7 +35,7 @@ export default function Management() {
   const [employees, setEmployees] = useState<EmployeePage>({ items: [], total: 0, page: 1, pageSize: 20 })
   const [stations, setStations] = useState<RecordRow[]>([]); const [integrations, setIntegrations] = useState<RecordRow[]>([])
   const [readiness, setReadiness] = useState<unknown>(null)
-  const [search, setSearch] = useState(""); const [query, setQuery] = useState({ q: "", factoryId: "", status: "", page: 1 })
+  const [search, setSearch] = useState(""); const [query, setQuery] = useState({ q: "", factoryId: "", status: "", page: 1, pageSize: 20 })
   const [editor, setEditor] = useState<Editor | null>(null); const [detail, setDetail] = useState<RecordRow | null>(null)
   const [secret, setSecret] = useState<{ credentialId: string; secret: string } | null>(null)
   const [revision, setRevision] = useState(0)
@@ -68,14 +69,14 @@ export default function Management() {
     const controller = new AbortController(); setBusy(true); setError(""); setDetail(null)
     async function load() {
       if (section === "employees" && hr) {
-        const p = new URLSearchParams({ page: String(query.page), pageSize: "20" }); for (const [k, v] of Object.entries(query)) if (k !== "page" && v) p.set(k, String(v))
-        const data = await request<EmployeePage>(`/employees?${p}`, "GET", undefined, controller.signal); if (!controller.signal.aborted) setEmployees(data)
+        const p = new URLSearchParams({ page: String(query.page), pageSize: String(query.pageSize) }); for (const [k, v] of Object.entries(query)) if (k !== "page" && v) p.set(k, String(v))
+        const data = await request<EmployeePage>(`/employees?${p}`, "GET", undefined, controller.signal); if (!controller.signal.aborted) { const last = Math.max(1, Math.ceil(data.total / data.pageSize)); if (data.page > last) setQuery(value => ({ ...value, page: last })); else setEmployees(data) }
       }
       if (section === "stations" && canReadConfig) { const data = await request<{ items: RecordRow[] }>("/configuration/stations", "GET", undefined, controller.signal); if (!controller.signal.aborted) setStations(data.items); if (adm) { const endpoints = await request<{ items: RecordRow[] }>("/configuration/integrations", "GET", undefined, controller.signal); if (!controller.signal.aborted) setIntegrations(endpoints.items) } }
       if (section === "integrations" && adm) { const data = await request<{ items: RecordRow[] }>("/configuration/integrations", "GET", undefined, controller.signal); if (!controller.signal.aborted) setIntegrations(data.items) }
       if (section === "readiness" && canReadConfig) { const data = await request("/configuration/readiness", "GET", undefined, controller.signal); if (!controller.signal.aborted) setReadiness(data) }
     }
-    load().catch(e => { if (!controller.signal.aborted) fail(e) }).finally(() => { if (!controller.signal.aborted) setBusy(false) })
+    load().catch(e => { if (!controller.signal.aborted) { if (section === "employees") setEmployees({ items: [], total: 0, page: 1, pageSize: query.pageSize }); fail(e) } }).finally(() => { if (!controller.signal.aborted) setBusy(false) })
     return () => controller.abort()
   }, [identity, section, query, revision, detailPage])
   const choose = (rows: RecordRow[]) => rows.map(row => ({ value: row.id, label: text(row, "name") || text(row, "code") }))
@@ -115,13 +116,13 @@ export default function Management() {
     }
     return text(row, key) || "—"
   }
-  if (!checking && !identity) return <Navigate to="/dang-nhap" replace />
+  if (!checking && !identity) return <Navigate to="/login" replace />
   if (identity && !identity.mustChangePassword && !availableTabs.some(tab => tab === section)) return <AccessMessage identity={identity} />
   return <main className="management-page">
     {detailPage && <Button component={Link} to="/management?tab=employees">← Danh sách nhân viên</Button>}
     {!detailPage && section !== "employees" && <PageHeader title="Nhân sự & cấu hình nhà máy" description="Quản lý dữ liệu được lưu trên máy chủ trong phạm vi tài khoản của bạn." />}
     {error && <Alert severity="error" role="alert">{error}</Alert>}{success && <Alert severity="success" role="status">{success}</Alert>}
-    {checking ? <CircularProgress aria-label="Kiểm tra phiên" /> : !identity ? <Card className="management-login"><h2>Đăng nhập</h2><form onSubmit={login} className="management-form"><TextField label="Tên đăng nhập" value={username} onChange={e => setUsername(e.target.value)} autoComplete="username" required /><TextField label="Mật khẩu" type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="current-password" required /><Button type="submit" variant="contained" disabled={busy}>Đăng nhập</Button></form></Card> : identity.mustChangePassword ? <MandatoryPasswordChange onChanged={() => { setIdentity(null); setSuccess("Đã đổi mật khẩu. Đăng nhập lại bằng mật khẩu mới.") }} onLogout={logout} /> : <>
+    {checking ? <CircularProgress aria-label="Kiểm tra phiên" /> : !identity ? <Card className="management-login"><h2>Đăng nhập</h2><form onSubmit={login} className="management-form"><TextField label="Tên đăng nhập" value={username} onChange={e => setUsername(e.target.value)} autoComplete="username" required /><PasswordField label="Mật khẩu" value={password} onChange={e => setPassword(e.target.value)} autoComplete="current-password" required /><Button type="submit" variant="contained" disabled={busy}>Đăng nhập</Button></form></Card> : identity.mustChangePassword ? <MandatoryPasswordChange onChanged={() => { setIdentity(null); setSuccess("Đã đổi mật khẩu. Đăng nhập lại bằng mật khẩu mới.") }} onLogout={logout} /> : <>
       {!detailPage && section !== "employees" && <Tabs value={section} variant="scrollable" scrollButtons="auto" onChange={(_, value: string) => { setParams({ tab: value }); setSuccess(""); setError(""); setSecret(null) }} aria-label="Nhóm quản trị">
         {availableTabs.map(tab => <Tab key={tab} value={tab} label={{ employees: "Nhân viên", organization: "Tổ chức", stations: "Trạm cổng", integrations: "Tích hợp", readiness: "Vận hành" }[tab]} />)}
       </Tabs>}
@@ -132,7 +133,7 @@ export default function Management() {
         {!detailPage && <EmployeeList employees={employees} organization={org} query={query} search={search} busy={busy} hasError={!!error}
           onSearch={setSearch} onQuery={patch => setQuery(value => ({ ...value, ...patch }))}
           onApply={() => setQuery(value => ({ ...value, q: search.trim(), page: 1 }))}
-          onReset={() => { setSearch(""); setQuery({ q: "", factoryId: "", status: "", page: 1 }) }}
+          onReset={() => { setSearch(""); setQuery(value => ({ ...value, q: "", factoryId: "", status: "", page: 1 })) }}
           onRefresh={() => setRevision(value => value + 1)}
           onCreate={() => open("Thêm nhân viên", "/employees", "POST", employeeFields)}
           onEdit={row => open("Sửa hồ sơ", `/employees/${row.id}`, "PATCH", employeeFields.slice(1, 4), row, { expectedVersion: row.rowVersion })}

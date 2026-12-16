@@ -44,7 +44,7 @@ export default function AuthenticatedShell({ identity, children }: { identity: M
   async function logout() {
     if (!canLeave()) return
     setBusy(true); setError("")
-    try { await managementSession.logout(); window.location.assign("/dang-nhap") }
+    try { await managementSession.logout(); window.location.assign("/login") }
     catch { setError("Chưa đăng xuất được. Vui lòng thử lại."); setBusy(false) }
   }
   const navigation = <>
